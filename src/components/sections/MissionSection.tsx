@@ -11,9 +11,10 @@ import {
   bodyL,
   buttonGhost,
   buttonPrimary,
+  buttonText,
   displayXL,
-  Eyebrow,
   Frame,
+  SectionLabel,
 } from '@/components/ui/primitives';
 import { scrollState, setInspectMode, setUISection, subscribeUI } from '@/lib/scrollStore';
 
@@ -74,31 +75,28 @@ export function MissionSection() {
       ref={sectionRef}
       id="mission"
       aria-labelledby="mission-heading"
-      className="relative z-10 flex min-h-[100svh] flex-col justify-between border-t border-ink/[0.08] pt-28"
+      className="relative z-10 flex min-h-[100svh] flex-col justify-between border-t border-ink/10 pt-24"
     >
       <Frame className="my-auto py-16">
-        <div className="max-w-[780px]">
-          <Eyebrow index="07" label="Mission" className="mb-8" />
+        <div className="max-w-[740px]">
+          <SectionLabel className="mb-6">Mission</SectionLabel>
           <h2 id="mission-heading" className={displayXL}>
             <span className="reveal-mask">
-              <span className="reveal-line mis-line">No surgery.</span>
+              <span className="reveal-line mis-line">Awareness should</span>
             </span>
             <span className="reveal-mask">
-              <span className="reveal-line mis-line">No impossible price.</span>
-            </span>
-            <span className="reveal-mask">
-              <span className="reveal-line mis-line text-ink/35">Just awareness.</span>
+              <span className="reveal-line mis-line">never require surgery.</span>
             </span>
           </h2>
 
-          <p className={`mt-8 max-w-[46ch] ${bodyL}`}>
-            Engineered in Dhaka for the people who need it most — so that walking down a street is
-            never a matter of luck.
+          <p className={`mt-8 max-w-[48ch] ${bodyL}`}>
+            Engineered and tested in Dhaka to extend what deaf people already see into every
+            direction — quietly, reliably, and within reach.
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <MagneticButton href="/login.html" className={buttonPrimary}>
-              Open dashboard
+              Access Dashboard
               <ArrowIcon />
             </MagneticButton>
 
@@ -108,7 +106,7 @@ export function MissionSection() {
               rel="noopener noreferrer"
               className={buttonGhost}
             >
-              Android app
+              Android App
               <ArrowIcon direction="up-right" />
             </MagneticButton>
 
@@ -116,16 +114,16 @@ export function MissionSection() {
               type="button"
               onClick={() => setInspectMode(!inspectMode)}
               aria-pressed={inspectMode}
-              className="inline-flex h-12 items-center px-4 font-mono text-[11px] uppercase tracking-[0.16em] text-ink/55 underline decoration-ink/20 underline-offset-[6px] transition-colors hover:text-ink hover:decoration-ink/60"
+              className={buttonText}
             >
-              {inspectMode ? 'Exit 3D' : 'Inspect in 3D'}
+              {inspectMode ? 'Exit 3D Inspect' : 'Inspect Hardware in 3D'}
             </button>
           </div>
         </div>
       </Frame>
 
-      {/* Minimal Architectural Footer */}
-      <footer className="border-t border-ink/[0.08] bg-canvas/90 py-8 backdrop-blur-md">
+      {/* Clean Architectural Footer */}
+      <footer className="border-t border-ink/10 bg-canvas py-8">
         <Frame className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <img
@@ -135,13 +133,13 @@ export function MissionSection() {
               height={20}
               className="h-5 w-5 rounded-full object-cover"
             />
-            <span className="font-display text-[14px] font-medium tracking-[-0.02em] text-ink">
+            <span className="font-display text-[14px] font-medium tracking-[-0.02em] text-pure">
               Cochlea Cap
             </span>
           </div>
 
           <nav
-            className="flex flex-wrap gap-x-7 gap-y-2 font-mono text-[10.5px] uppercase tracking-hud text-ink/45"
+            className="flex flex-wrap gap-x-7 gap-y-2 text-[13px] font-medium text-ink/55"
             aria-label="Footer navigation"
           >
             {FOOTER_LINKS.map((l) => (
@@ -153,18 +151,18 @@ export function MissionSection() {
                   setInspectMode(false);
                   scrollTo(l.href);
                 }}
-                className="transition-colors hover:text-ink"
+                className="transition-colors hover:text-pure"
               >
                 {l.label}
               </a>
             ))}
-            <a href="/login.html" className="text-accent transition-colors hover:text-ink">
-              Dashboard
+            <a href="/login.html" className="text-pure transition-colors hover:text-accent">
+              Access Dashboard
             </a>
           </nav>
 
-          <p className="font-mono text-[10.5px] uppercase tracking-hud text-ink/35">
-            &copy; {new Date().getFullYear()} · Engineered in Dhaka
+          <p className="text-[12.5px] text-ink/45">
+            &copy; {new Date().getFullYear()} Cochlea Cap · Engineered and tested in Dhaka
           </p>
         </Frame>
       </footer>

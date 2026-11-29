@@ -12,22 +12,16 @@ export function Frame({
   );
 }
 
-export function Eyebrow({
-  index,
-  label,
+export function SectionLabel({
+  children,
   className = '',
 }: {
-  index?: string;
-  label: string;
+  children: React.ReactNode;
   className?: string;
 }) {
   return (
-    <p
-      className={`flex items-center gap-3 font-mono text-[11px] uppercase tracking-hud text-ink/45 ${className}`}
-    >
-      {index ? <span className="tabular-nums text-ink/80">{index}</span> : null}
-      {index ? <span aria-hidden="true" className="h-px w-6 bg-ink/20" /> : null}
-      <span>{label}</span>
+    <p className={`font-sans text-[13px] font-medium tracking-[-0.01em] text-ink/50 ${className}`}>
+      {children}
     </p>
   );
 }
@@ -40,7 +34,7 @@ export function HudLabel({
   className?: string;
 }) {
   return (
-    <span className={`font-mono text-[10.5px] uppercase tracking-hud text-ink/40 ${className}`}>
+    <span className={`font-mono text-[11px] tracking-[0.04em] text-ink/45 ${className}`}>
       {children}
     </span>
   );
@@ -56,7 +50,7 @@ export function LiveDot({
   return (
     <span
       aria-hidden="true"
-      className={`inline-block h-[5px] w-[5px] rounded-full transition-colors duration-500 ${
+      className={`inline-block h-[6px] w-[6px] rounded-full transition-colors duration-500 ${
         active ? 'bg-accent' : 'bg-ink/20'
       } ${className}`}
     />
@@ -64,18 +58,20 @@ export function LiveDot({
 }
 
 export const displayXL =
-  'font-display font-medium text-[clamp(2.85rem,7.6vw,7.4rem)] leading-[0.93] tracking-tightest text-ink';
+  'font-display font-medium text-[clamp(2.75rem,7vw,6.75rem)] leading-[0.96] tracking-tightest text-pure';
 export const displayL =
-  'font-display font-medium text-[clamp(2.2rem,5vw,4.8rem)] leading-[0.98] tracking-display text-ink';
+  'font-display font-medium text-[clamp(2.1rem,4.6vw,4.3rem)] leading-[1.01] tracking-display text-pure';
 export const displayM =
-  'font-display font-medium text-[clamp(1.75rem,3.3vw,3.1rem)] leading-[1.03] tracking-display text-ink';
-export const bodyL = 'text-[15.5px] leading-[1.6] text-ink/60 md:text-[17.5px]';
-export const bodyM = 'text-[14.5px] leading-[1.6] text-ink/55 md:text-[15.5px]';
+  'font-display font-medium text-[clamp(1.65rem,3vw,2.75rem)] leading-[1.05] tracking-display text-pure';
+export const bodyL = 'text-[16px] leading-[1.65] text-ink/75 md:text-[18px]';
+export const bodyM = 'text-[14.5px] leading-[1.65] text-ink/65 md:text-[15.5px]';
 
 export const buttonPrimary =
-  'inline-flex h-12 items-center gap-3 rounded-full bg-ink px-6 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-canvas transition-[background-color,transform] duration-300 ease-quiet hover:bg-white';
+  'inline-flex h-12 items-center gap-2.5 rounded-full bg-pure px-6 text-[13.5px] font-medium tracking-[-0.01em] text-canvas transition-[background-color,transform] duration-300 ease-quiet hover:bg-ink';
 export const buttonGhost =
-  'inline-flex h-12 items-center gap-3 rounded-full border border-ink/20 px-6 font-mono text-[11px] uppercase tracking-[0.16em] text-ink/80 transition-[border-color,color,transform] duration-300 ease-quiet hover:border-ink/50 hover:text-ink';
+  'inline-flex h-12 items-center gap-2.5 rounded-full border border-ink/20 px-6 text-[13.5px] font-medium tracking-[-0.01em] text-ink transition-[border-color,color,transform] duration-300 ease-quiet hover:border-ink/50 hover:text-pure';
+export const buttonText =
+  'inline-flex h-12 items-center gap-2 px-3 text-[13.5px] font-medium tracking-[-0.01em] text-ink/65 underline decoration-ink/25 underline-offset-[6px] transition-colors duration-300 hover:text-pure hover:decoration-ink/60';
 
 export function ArrowIcon({ direction = 'right' }: { direction?: 'right' | 'down' | 'up-right' }) {
   const d =
@@ -85,11 +81,11 @@ export function ArrowIcon({ direction = 'right' }: { direction?: 'right' | 'down
         ? 'M5 11 11 5M6 5h5v5'
         : 'M3 8h10M9 4l4 4-4 4';
   return (
-    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path
         d={d}
         stroke="currentColor"
-        strokeWidth="1.4"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

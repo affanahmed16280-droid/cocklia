@@ -38,7 +38,9 @@ export function StudioCanvas() {
       id="studio-canvas-wrap"
       style={{ pointerEvents: inspectMode ? 'auto' : 'none' }}
       className={`fixed inset-0 transition-opacity duration-700 ${
-        inspectMode ? 'z-20 pointer-events-auto cursor-grab active:cursor-grabbing' : 'z-[1] pointer-events-none'
+        inspectMode
+          ? 'pointer-events-auto z-20 cursor-grab active:cursor-grabbing'
+          : 'pointer-events-none z-[1]'
       }`}
       aria-hidden={!inspectMode}
     >
@@ -46,7 +48,7 @@ export function StudioCanvas() {
         style={{ pointerEvents: inspectMode ? 'auto' : 'none' }}
         dpr={[1, dpr]}
         frameloop={hidden ? 'never' : 'always'}
-        camera={{ position: [-0.26, 0.78, 4.45], fov: 32, near: 0.1, far: 40 }}
+        camera={{ position: [-0.24, 0.72, 4.35], fov: 31, near: 0.1, far: 40 }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
@@ -71,25 +73,20 @@ export function StudioCanvas() {
         <color attach="background" args={['#0B0C0E']} />
         <fog attach="fog" args={['#0B0C0E', 7, 14]} />
 
-        <PerformanceMonitor
-          onDecline={() => setDpr(1)}
-          onIncline={() => setDpr(2)}
-        />
+        <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(2)} />
 
-        {/* Dark studio HDRI: black void with thin strip softboxes so dark materials read by edge light */}
+        {/* Dark studio HDRI: black void with crisp strip softboxes so dark materials read cleanly by edge light */}
         <Environment frames={1} resolution={256} background={false}>
           <color attach="background" args={['#050506']} />
           <group rotation={[0, -0.45, 0]}>
-            {/* Overhead long softbox key */}
             <Lightformer
               form="rect"
-              intensity={1.6}
+              intensity={1.65}
               color="#FFFFFF"
               position={[0.5, 5, 1.5]}
               rotation={[Math.PI / 2, 0, 0]}
               scale={[5, 1.6, 1]}
             />
-            {/* Tall rear-left rim strip carving the crown silhouette */}
             <Lightformer
               form="rect"
               intensity={3.2}
@@ -98,7 +95,6 @@ export function StudioCanvas() {
               rotation={[0, Math.PI / 3, 0]}
               scale={[0.8, 6, 1]}
             />
-            {/* Rear-right rim strip */}
             <Lightformer
               form="rect"
               intensity={2.2}
@@ -107,7 +103,6 @@ export function StudioCanvas() {
               rotation={[0, -Math.PI / 3, 0]}
               scale={[0.6, 5, 1]}
             />
-            {/* Low frontal fill so the patch and PCBs stay legible */}
             <Lightformer
               form="rect"
               intensity={0.55}
@@ -119,20 +114,19 @@ export function StudioCanvas() {
           </group>
         </Environment>
 
-        {/* Key + cool rim to articulate twill weave and ABS chamfers on charcoal */}
-        <directionalLight position={[2.5, 4.2, 3.0]} intensity={1.1} color="#FFFFFF" />
-        <directionalLight position={[-3.4, 2.2, -2.8]} intensity={2.4} color="#E9F2EF" />
-        <directionalLight position={[3.6, 1.2, -3.2]} intensity={1.2} color="#F5F4F0" />
-        <ambientLight intensity={0.18} />
+        {/* Key + cool/neutral rim lights to articulate twill weave, visor stitches, and ABS chamfers */}
+        <directionalLight position={[2.5, 4.2, 3.0]} intensity={1.15} color="#FFFFFF" />
+        <directionalLight position={[-3.4, 2.2, -2.8]} intensity={2.45} color="#E9F2EF" />
+        <directionalLight position={[3.6, 1.2, -3.2]} intensity={1.25} color="#F5F4F0" />
+        <ambientLight intensity={0.2} />
 
         <CochleaHardware />
         <SceneRig inspectMode={inspectMode} />
 
-        {/* Grounded contact shadows beneath hardware (single static bake for 60 FPS) */}
         <ContactShadows
           frames={1}
           position={[0, -0.71, 0]}
-          opacity={0.7}
+          opacity={0.72}
           scale={5.5}
           blur={2.4}
           far={2.4}

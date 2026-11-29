@@ -4,7 +4,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { bodyL, displayL, Eyebrow, Frame, HudLabel, LiveDot } from '@/components/ui/primitives';
+import {
+  bodyL,
+  displayL,
+  Frame,
+  HudLabel,
+  LiveDot,
+  SectionLabel,
+} from '@/components/ui/primitives';
 import { scrollState, setUISection } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -14,25 +21,26 @@ const FINDINGS = [
     value: '95',
     unit: 'dB',
     label: 'Alert threshold',
-    body: 'Everyday street noise stays below it. Horns and sirens cross it.',
+    body: 'Calibrated so ordinary Dhaka street noise stays quiet, while urgent vehicle horns and sirens cross the trigger.',
   },
   {
     value: '< 1',
     unit: 's',
     label: 'Sound to wrist',
-    body: 'From detection to vibration — fast enough to turn and look.',
+    body: 'End-to-end latency from acoustic detection on the cap to directional vibration on the wristband.',
   },
   {
     value: 'Dhaka',
     unit: '',
     label: 'Field-tested',
-    body: 'Tested on real streets in one of the world’s most crowded cities.',
+    body: 'Engineered and validated directly in dense Dhaka traffic rather than only in quiet lab rooms.',
   },
 ];
 
 export function ResearchSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const triggerHornRef = useRef<(() => void) | null>(null);
   const [alertState, setAlertState] = useState<'ambient' | 'hazard'>('ambient');
 
   useGSAP(
@@ -50,14 +58,14 @@ export function ResearchSection() {
       if (scrollState.reducedMotion) return;
 
       gsap.from('.res-reveal', {
-        y: 28,
+        y: 26,
         opacity: 0,
-        duration: 0.9,
+        duration: 0.85,
         stagger: 0.08,
         ease: 'power3.out',
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: 'top 76%',
+          start: 'top 78%',
           once: true,
         },
       });
@@ -65,7 +73,7 @@ export function ResearchSection() {
     { scope: sectionRef }
   );
 
-  // Dark editorial acoustic monitor (50-85 dB ambient street noise vs 95 dB threshold)
+  // Dark matte acoustic threshold monitor (55-84 dB ambient street noise vs 95 dB threshold)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -77,22 +85,22 @@ export function ResearchSection() {
     let level = 68;
     let event = 0;
     let eventPeak = 0;
-    let cooldown = 90;
+    let cooldown = 95;
     let tick = 0;
 
     const nextSample = () => {
-      level += (Math.random() - 0.5) * 4.8 + (68 - level) * 0.05;
-      level = Math.max(50, Math.min(84, level));
+      level += (Math.random() - 0.5) * 4.6 + (68 - level) * 0.05;
+      level = Math.max(52, Math.min(84, level));
       let v = level + Math.sin(tick * 0.3) * 1.7;
 
       if (event > 0) {
-        const k = Math.sin((1 - event / 44) * Math.PI);
+        const k = Math.sin((1 - event / 42) * Math.PI);
         v = Math.max(v, level + (eventPeak - level) * k);
         event--;
       } else if (--cooldown <= 0) {
-        event = 44;
+        event = 42;
         eventPeak = 100 + Math.random() * 8;
-        cooldown = 150 + Math.random() * 110;
+        cooldown = 160 + Math.random() * 110;
       }
       tick++;
       return Math.max(40, Math.min(118, v));
@@ -113,7 +121,6 @@ export function ResearchSection() {
       if (w === 0 || h === 0) return;
       ctx.clearRect(0, 0, w, h);
 
-      // Hairline decibel rules
       ctx.strokeStyle = 'rgba(245, 244, 240, 0.06)';
       ctx.lineWidth = 1;
       for (let d = 40; d <= 120; d += 20) {
@@ -124,7 +131,6 @@ export function ResearchSection() {
         ctx.stroke();
       }
 
-      // 95 dB threshold hairline
       const thY = Math.round(yOf(95)) + 0.5;
       ctx.setLineDash([2, 4]);
       ctx.strokeStyle = 'rgba(245, 244, 240, 0.45)';
@@ -136,15 +142,14 @@ export function ResearchSection() {
       ctx.setLineDash([]);
 
       ctx.font = '500 10px ui-monospace, monospace';
-      ctx.fillStyle = 'rgba(245, 244, 240, 0.55)';
+      ctx.fillStyle = 'rgba(245, 244, 240, 0.6)';
       ctx.textAlign = 'right';
       ctx.fillText('95 dB · ALERT THRESHOLD', w - 6, thY - 8);
 
-      // Ambient waveform path
       const step = w / (N - 1);
       ctx.lineWidth = 1.35;
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(245, 244, 240, 0.6)';
+      ctx.strokeStyle = 'rgba(245, 244, 240, 0.62)';
       ctx.beginPath();
       data.forEach((d, i) => {
         const x = i * step;
@@ -154,9 +159,9 @@ export function ResearchSection() {
       });
       ctx.stroke();
 
-      // Highlight threshold breaches (>=95 dB) in refined teal
-      ctx.strokeStyle = '#5FB3A3';
-      ctx.lineWidth = 1.9;
+      // Highlight threshold breaches (>= 95 dB) in refined electric teal
+      ctx.strokeStyle = '#28C8B8';
+      ctx.lineWidth = 2;
       for (let i = 1; i < N; i++) {
         if (data[i] >= 95 || data[i - 1] >= 95) {
           ctx.beginPath();
@@ -168,7 +173,7 @@ export function ResearchSection() {
 
       const last = data[N - 1];
       const isAlert = last >= 95;
-      ctx.fillStyle = isAlert ? '#5FB3A3' : '#F5F4F0';
+      ctx.fillStyle = isAlert ? '#28C8B8' : '#FFFFFF';
       ctx.beginPath();
       ctx.arc(w - 2, yOf(last), 2.5, 0, Math.PI * 2);
       ctx.fill();
@@ -177,6 +182,20 @@ export function ResearchSection() {
         lastAlert = isAlert;
         setAlertState(isAlert ? 'hazard' : 'ambient');
       }
+    };
+
+    triggerHornRef.current = () => {
+      if (scrollState.reducedMotion) {
+        for (let i = N - 28; i < N; i++) {
+          const phase = (i - (N - 28)) / 28;
+          data[i] = Math.max(data[i], 68 + Math.sin(phase * Math.PI) * 35);
+        }
+        draw();
+        return;
+      }
+      event = 42;
+      eventPeak = 102 + Math.random() * 6;
+      cooldown = 180;
     };
 
     const resize = () => {
@@ -194,7 +213,10 @@ export function ResearchSection() {
     window.addEventListener('resize', resize, { passive: true });
 
     if (scrollState.reducedMotion) {
-      return () => window.removeEventListener('resize', resize);
+      return () => {
+        triggerHornRef.current = null;
+        window.removeEventListener('resize', resize);
+      };
     }
 
     let acc = 0;
@@ -227,6 +249,7 @@ export function ResearchSection() {
     obs.observe(canvas);
 
     return () => {
+      triggerHornRef.current = null;
       obs.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
@@ -238,38 +261,49 @@ export function ResearchSection() {
       ref={sectionRef}
       id="research"
       aria-labelledby="research-heading"
-      className="relative z-10 border-t border-ink/[0.08] bg-transparent py-24 md:py-36"
+      className="relative z-10 border-t border-ink/10 bg-canvas py-24 md:py-36"
     >
       <Frame>
-        <div className="res-reveal grid grid-cols-1 gap-8 border border-ink/[0.10] bg-canvas/84 p-6 backdrop-blur-md md:p-9 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-8">
-            <Eyebrow index="04" label="Research & feasibility" className="mb-6" />
+        <header className="res-reveal grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <SectionLabel className="mb-5">Research &amp; feasibility</SectionLabel>
             <h2 id="research-heading" className={displayL}>
-              Tested where it&apos;s hardest.
-              <span className="block text-ink/35">The streets of Dhaka.</span>
+              Tested on the streets of Dhaka.
             </h2>
           </div>
-          <p className={`lg:col-span-4 ${bodyL}`}>
-            A threshold only works if it ignores the city and catches the danger. So we tested it on
-            the street, where it has to work.
+          <p className={`lg:col-span-5 ${bodyL}`}>
+            A haptic alert only helps if it ignores ordinary background traffic and responds only to
+            genuine danger. Field testing in Dhaka allowed us to calibrate the threshold to 95 dB.
           </p>
-        </div>
+        </header>
 
         {/* Acoustic Threshold Monitor */}
-        <figure className="res-reveal mt-8 border border-ink/[0.10] bg-canvas/84 p-5 backdrop-blur-md md:p-8">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.08] pb-4">
-            <HudLabel>Acoustic monitor · illustrative</HudLabel>
-            <span className="flex items-center gap-2.5 font-mono text-[10.5px] uppercase tracking-hud text-ink/70">
+        <figure className="res-reveal mt-12 border border-ink/10 bg-raised p-5 md:p-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
+            <div className="flex items-center gap-3">
+              <HudLabel>Acoustic monitor (illustrative)</HudLabel>
+              <button
+                type="button"
+                onClick={() => triggerHornRef.current?.()}
+                className="rounded-full border border-ink/15 px-3 py-1 text-[11.5px] font-medium text-ink/80 transition-colors hover:border-ink/40 hover:text-pure"
+              >
+                Simulate 102 dB horn
+              </button>
+            </div>
+
+            <span className="flex items-center gap-2.5 font-mono text-[11px] text-ink/80">
               <LiveDot active={alertState === 'hazard'} />
               <span className="tabular-nums">
-                {alertState === 'hazard' ? 'Hazard · alert fired' : 'Street noise · ignored'}
+                {alertState === 'hazard'
+                  ? '95 dB crossed · alert triggered'
+                  : 'Ambient traffic · filtered out'}
               </span>
             </span>
           </div>
 
           <div className="relative h-[220px] pl-9 md:h-[290px]">
             <div
-              className="pointer-events-none absolute bottom-0 left-0 top-0 flex w-8 flex-col justify-between py-1 text-right font-mono text-[10px] text-ink/35 tabular-nums"
+              className="pointer-events-none absolute bottom-0 left-0 top-0 flex w-8 flex-col justify-between py-1 text-right font-mono text-[10px] text-ink/40 tabular-nums"
               aria-hidden="true"
             >
               <span>120</span>
@@ -282,28 +316,28 @@ export function ResearchSection() {
               ref={canvasRef}
               className="h-full w-full"
               role="img"
-              aria-label="Illustrative chart: everyday street noise stays below the 95 dB threshold and is ignored; loud hazards such as horns cross it and trigger an alert."
+              aria-label="Illustrative acoustic monitor showing ordinary street noise staying below the 95 dB threshold while loud horns cross 95 dB and trigger an alert."
             />
           </div>
         </figure>
 
-        {/* 3 validated empirical findings */}
-        <dl className="res-reveal mt-6 grid grid-cols-1 divide-y divide-ink/[0.08] border border-ink/[0.10] bg-canvas/84 backdrop-blur-md md:grid-cols-3 md:divide-x md:divide-y-0">
+        {/* 3 Grounded Empirical Findings */}
+        <dl className="res-reveal mt-8 grid grid-cols-1 gap-px border border-ink/10 bg-ink/10 md:grid-cols-3">
           {FINDINGS.map((f) => (
-            <div key={f.label} className="p-7 md:p-9">
+            <div key={f.label} className="bg-raised p-7 md:p-9">
               <dt>
                 <HudLabel>{f.label}</HudLabel>
               </dt>
               <dd className="mt-5">
-                <span className="font-display text-[clamp(2.6rem,4.6vw,4.2rem)] font-medium leading-none tracking-tightest text-ink tabular-nums">
+                <span className="font-display text-[clamp(2.5rem,4.4vw,4rem)] font-medium leading-none tracking-tightest text-pure tabular-nums">
                   {f.value}
                 </span>
                 {f.unit ? (
-                  <span className="ml-2 font-display text-[20px] font-medium tracking-[-0.02em] text-ink/40">
+                  <span className="ml-2 font-display text-[20px] font-medium tracking-[-0.02em] text-ink/50">
                     {f.unit}
                   </span>
                 ) : null}
-                <p className="mt-4 max-w-[32ch] text-[14.5px] leading-relaxed text-ink/55">
+                <p className="mt-4 max-w-[34ch] text-[14.5px] leading-relaxed text-ink/65">
                   {f.body}
                 </p>
               </dd>

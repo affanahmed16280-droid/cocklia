@@ -10,9 +10,10 @@ const config: Config = {
     extend: {
       colors: {
         canvas: '#0B0C0E',
-        raised: '#101114',
+        raised: '#121418',
         ink: '#F5F4F0',
-        accent: '#5FB3A3',
+        pure: '#FFFFFF',
+        accent: '#28C8B8',
       },
       fontFamily: {
         display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -20,9 +21,9 @@ const config: Config = {
         mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       letterSpacing: {
-        display: '-0.045em',
-        tightest: '-0.06em',
-        hud: '0.18em',
+        display: '-0.04em',
+        tightest: '-0.055em',
+        hud: '0.14em',
       },
       maxWidth: {
         frame: '1440px',

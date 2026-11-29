@@ -16,13 +16,16 @@ export function StudioStillFallback() {
       className="pointer-events-none fixed inset-0 z-[1] flex items-start justify-center overflow-hidden bg-canvas pt-24 md:items-center md:justify-end md:pr-[6vw] md:pt-0"
       aria-hidden="true"
     >
-      <figure className="w-[78vw] max-w-[520px] overflow-hidden rounded-[2px] bg-white opacity-90 md:w-[38vw]">
+      <figure
+        className="w-[78vw] max-w-[520px] overflow-hidden rounded-[2px] border border-ink/10 bg-ink p-8 opacity-95 md:w-[38vw] md:p-12"
+        style={{ isolation: 'isolate' }}
+      >
         <picture>
           <source srcSet="/assets/product/cochlea-cap.webp" type="image/webp" />
           <img
             src="/assets/product/cochlea-cap.png"
             alt="Cochlea Cap hardware"
-            className="h-auto w-full select-none object-contain"
+            className="h-auto w-full select-none object-contain mix-blend-multiply"
             width={1400}
             height={1045}
           />
@@ -70,8 +73,6 @@ export function WebGLErrorBoundary({ children }: Props) {
     return <StudioStillFallback />;
   }
 
-  // While checking (SSR + initial tick), render fallback container cleanly without mismatch,
-  // or render children once mounted.
   if (webglAvailable === null) {
     return null;
   }

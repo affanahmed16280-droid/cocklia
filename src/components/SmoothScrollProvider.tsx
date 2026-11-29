@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { scrollState } from '@/lib/scrollStore';
+import { scrollState, subscribeUI } from '@/lib/scrollStore';
 
 interface SmoothScrollContextValue {
   scrollTo: (target: string | number | HTMLElement, offset?: number) => void;
@@ -27,6 +27,7 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
+    let disposed = false;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const isReduced = media.matches;
     scrollState.reducedMotion = isReduced;
@@ -42,7 +43,7 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     // Single animation clock: Lenis autoRaf disabled, driven by gsap.ticker
     const lenis = new Lenis({
       autoRaf: false,
-      lerp: 0.09,
+      lerp: 0.085,
       smoothWheel: true,
       wheelMultiplier: 0.95,
     });
@@ -65,8 +66,23 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
-    // Pause Lenis scrolling when interactive 3D inspect mode is active?
-    // Keep scrolling functional so users aren't trapped; OrbitControls has enableZoom=false.
+    // Pause background page scroll when full-screen 3D Orbit Inspect mode is active
+    const unsubInspect = subscribeUI((ui) => {
+      if (ui.inspectMode) {
+        lenis.stop();
+      } else {
+        lenis.start();
+      }
+    });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (!disposed) {
+          ScrollTrigger.refresh();
+        }
+      });
+    }
+
     const onResize = () => ScrollTrigger.refresh();
     window.addEventListener('resize', onResize, { passive: true });
 
@@ -77,6 +93,8 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     media.addEventListener('change', onMediaChange);
 
     return () => {
+      disposed = true;
+      unsubInspect();
       media.removeEventListener('change', onMediaChange);
       window.removeEventListener('resize', onResize);
       globalTrigger.kill();

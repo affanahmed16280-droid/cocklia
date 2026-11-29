@@ -4,11 +4,12 @@
 
 :root {
   --canvas: #0b0c0e;
-  --raised: #101114;
+  --raised: #121418;
   --ink: #f5f4f0;
-  --accent: #5fb3a3;
-  --rule: rgba(245, 244, 240, 0.08);
-  --rule-strong: rgba(245, 244, 240, 0.16);
+  --pure: #ffffff;
+  --accent: #28c8b8;
+  --rule: rgba(245, 244, 240, 0.1);
+  --rule-strong: rgba(245, 244, 240, 0.2);
   color-scheme: dark;
 }
 
@@ -41,8 +42,8 @@ body {
 }
 
 ::selection {
-  background: rgba(95, 179, 163, 0.28);
-  color: var(--ink);
+  background: rgba(40, 200, 184, 0.24);
+  color: var(--pure);
 }
 
 :focus-visible {
@@ -66,27 +67,13 @@ body {
 .reveal-mask {
   overflow: hidden;
   display: block;
-  padding-bottom: 0.06em;
-  margin-bottom: -0.06em;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
 }
 
 .reveal-line {
   display: inline-block;
   will-change: transform, opacity;
-}
-
-/* Dark matte architectural surface floating cleanly over the 3D charcoal stage */
-.editorial-card {
-  background: rgba(16, 17, 20, 0.82);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--rule);
-  transition: border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.editorial-card:hover {
-  border-color: var(--rule-strong);
-  background: rgba(20, 22, 26, 0.88);
 }
 
 /* Reduced motion static visibility */
