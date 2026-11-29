@@ -384,14 +384,14 @@ export function CochleaHardware() {
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     const t = state.clock.getElapsedTime();
-    const { section, hiwProgress, engProgress, pointer, hoveredPart, inspectMode, reducedMotion } = scrollState;
+    const { progress, section, hiwProgress, engProgress, pointer, hoveredPart, inspectMode, reducedMotion } = scrollState;
     const a = anim.current;
 
-    // Idle float + subtle cursor parallax in Hero (section 0)
+    // Idle float + subtle cursor parallax in Hero (section 0) and Mission (section 6)
     const idleAllowed = !reducedMotion && !inspectMode;
-    const targetFloatY = idleAllowed && section === 0 ? Math.sin(t * 1.15) * 0.025 : 0;
-    const targetParallaxX = idleAllowed && section === 0 ? -pointer.y * 0.052 : 0; // ~±3°
-    const targetParallaxY = idleAllowed && section === 0 ? pointer.x * 0.052 : 0;
+    const targetFloatY = idleAllowed && (section === 0 || section === 6) ? Math.sin(t * 1.15) * 0.025 : 0;
+    const targetParallaxX = idleAllowed && (section === 0 || section === 6) ? -pointer.y * 0.052 : 0; // ~±3°
+    const targetParallaxY = idleAllowed && (section === 0 || section === 6) ? pointer.x * 0.052 : 0;
 
     a.floatY = THREE.MathUtils.damp(a.floatY, targetFloatY, 5, delta);
     a.rotX = THREE.MathUtils.damp(a.rotX, targetParallaxX, 5, delta);
@@ -400,8 +400,23 @@ export function CochleaHardware() {
     if (rootRef.current) {
       rootRef.current.position.y = a.floatY;
       rootRef.current.rotation.x = a.rotX;
-      // In default view, turn cap slightly (+0.54 rad) so front patch + right MCU pod frame just like the real studio photo
-      const baseYaw = section === 2 && hiwProgress > 0.72 ? 0.36 : 0.54;
+      // Continuous authored yaw rotation across all 7 scroll sections
+      let baseYaw = 0.54;
+      if (section === 0) {
+        baseYaw = 0.54 + progress * 1.4;
+      } else if (section === 1) {
+        baseYaw = 0.88 + Math.sin(progress * Math.PI * 2) * 0.14;
+      } else if (section === 2) {
+        baseYaw = 0.48 + hiwProgress * 0.72;
+      } else if (section === 3) {
+        baseYaw = 0.28 + progress * 0.45;
+      } else if (section === 4) {
+        baseYaw = 0.42 + engProgress * 0.78;
+      } else if (section === 5) {
+        baseYaw = -0.35 + progress * 0.55;
+      } else {
+        baseYaw = 0.54;
+      }
       rootRef.current.rotation.y = THREE.MathUtils.damp(rootRef.current.rotation.y, baseYaw + a.rotY, 5, delta);
     }
 
@@ -410,21 +425,22 @@ export function CochleaHardware() {
     a.explode = THREE.MathUtils.damp(a.explode, targetExplode, 6, delta);
 
     if (mcuCoverRef.current && mcuTinyMlRef.current) {
-      mcuCoverRef.current.position.x = -a.explode * 0.48;
-      mcuTinyMlRef.current.position.x = -a.explode * 0.24;
+      mcuCoverRef.current.position.x = -a.explode * 0.52;
+      mcuTinyMlRef.current.position.x = -a.explode * 0.26;
     }
     if (micsGroupRef.current) {
-      const micExplodeScale = 1 + a.explode * 0.16;
+      const micExplodeScale = 1 + a.explode * 0.18;
       micsGroupRef.current.scale.setScalar(micExplodeScale);
     }
 
     // Wristband position smoothly separates or centers based on narrative beat
     if (bandGroupRef.current) {
       const isBandFocus = section === 2 && hiwProgress >= 0.48 && hiwProgress < 0.78;
-      const bandTargetX = isBandFocus ? 0.0 : section === 4 ? 0.86 + a.explode * 0.15 : 0.74;
-      const bandTargetY = isBandFocus ? -0.52 : -0.44;
-      const bandTargetZ = isBandFocus ? 0.62 : 0.42;
-      const bandTargetScale = isBandFocus ? 1.15 : 0.76;
+      const isRoadmapBring = section === 5;
+      const bandTargetX = isBandFocus ? 0.0 : section === 4 ? 0.88 + a.explode * 0.16 : isRoadmapBring ? 0.56 : 0.74;
+      const bandTargetY = isBandFocus ? -0.52 : isRoadmapBring ? -0.42 : -0.44;
+      const bandTargetZ = isBandFocus ? 0.62 : isRoadmapBring ? 0.56 : 0.42;
+      const bandTargetScale = isBandFocus ? 1.15 : isRoadmapBring ? 0.86 : 0.76;
       bandGroupRef.current.position.x = THREE.MathUtils.damp(bandGroupRef.current.position.x, bandTargetX, 6, delta);
       bandGroupRef.current.position.y = THREE.MathUtils.damp(bandGroupRef.current.position.y, bandTargetY, 6, delta);
       bandGroupRef.current.position.z = THREE.MathUtils.damp(bandGroupRef.current.position.z, bandTargetZ, 6, delta);
@@ -449,7 +465,7 @@ export function CochleaHardware() {
       const lift = a.explode * 0.12;
       mg.position.set(
         cfg.pos[0] * (1 + lift),
-        cfg.pos[1] + a.explode * 0.24,
+        cfg.pos[1] + a.explode * 0.26,
         cfg.pos[2] * (1 + lift)
       );
     });

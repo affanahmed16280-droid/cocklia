@@ -42,87 +42,87 @@ export function SceneRig({ inspectMode }: SceneRigProps) {
     }
 
     const isMobile = size.width < 768;
-    const { section, hiwProgress, hoveredPart } = scrollState;
+    const { progress, section, hiwProgress, engProgress, hoveredPart } = scrollState;
 
     let desiredFov = isMobile ? 40 : 32;
 
     if (section === 0) {
-      // 01 Hero: clean ¾ establishing shot framing cap + band cleanly right of headline
+      // 01 Hero: clean ¾ establishing shot gently dollying forward with initial scroll
       if (isMobile) {
-        _desiredPos.set(0.24, 1.12, 5.75);
+        _desiredPos.set(0.24, 1.12, 5.75 - progress * 0.45);
         _desiredTarget.set(0.05, -0.78, 0.0);
       } else {
-        _desiredPos.set(-0.26, 0.78, 4.45);
+        _desiredPos.set(-0.26 - progress * 0.25, 0.78 + progress * 0.12, 4.45 - progress * 0.35);
         _desiredTarget.set(-0.96, -0.06, 0.0);
       }
     } else if (section === 1) {
-      // 02 Problem: pull back and give typography breathing room
+      // 02 Problem: poise right-side architectural view behind frosted stat cards
       if (isMobile) {
-        _desiredPos.set(0.0, 1.35, 6.2);
-        _desiredTarget.set(0.0, -1.25, 0.0);
+        _desiredPos.set(0.15, 1.35, 6.1);
+        _desiredTarget.set(0.0, -1.2, 0.0);
       } else {
-        _desiredPos.set(-0.55, 0.92, 5.4);
-        _desiredTarget.set(-1.12, -0.1, 0.0);
+        _desiredPos.set(-0.65, 0.95, 5.15);
+        _desiredTarget.set(-1.15, -0.06, 0.0);
       }
     } else if (section === 2) {
-      // 03 How It Works — 4 authored narrative camera beats
+      // 03 How It Works — continuously interpolated 4-beat narrative camera
       const p = hiwProgress;
       if (p < 0.25) {
-        // Beat 1: Wide ¾ perimeter view as >95 dB wavefront approaches
+        const sub = THREE.MathUtils.clamp(p / 0.25, 0, 1);
         if (isMobile) {
-          _desiredPos.set(-0.25, 1.65, 4.9);
-          _desiredTarget.set(-0.15, -0.45, 0.0);
+          _desiredPos.set(-0.25 - sub * 0.2, 1.65 - sub * 0.25, 4.9 - sub * 0.55);
+          _desiredTarget.set(-0.15 - sub * 0.08, -0.45, 0.0);
         } else {
-          _desiredPos.set(-0.4, 1.48, 4.15);
-          _desiredTarget.set(-0.7, -0.15, 0.0);
+          _desiredPos.set(-0.4 - sub * 0.35, 1.48 - sub * 0.32, 4.15 - sub * 0.65);
+          _desiredTarget.set(-0.7 + sub * 0.05, -0.15 + sub * 0.1, 0.0);
         }
       } else if (p < 0.50) {
-        // Beat 2: Macro dolly into INMP441 MEMS array + MCU pod
-        desiredFov = isMobile ? 38 : 30;
+        const sub = THREE.MathUtils.clamp((p - 0.25) / 0.25, 0, 1);
+        desiredFov = isMobile ? 38 : 29;
         if (isMobile) {
-          _desiredPos.set(-1.45, 0.58, 2.85);
+          _desiredPos.set(-1.35 - sub * 0.15, 0.58 - sub * 0.08, 2.95 - sub * 0.15);
           _desiredTarget.set(-0.32, -0.25, 0.05);
         } else {
-          _desiredPos.set(-1.48, 0.45, 2.25);
-          _desiredTarget.set(-0.58, 0.14, 0.05);
+          _desiredPos.set(-1.38 - sub * 0.18, 0.48 - sub * 0.06, 2.38 - sub * 0.22);
+          _desiredTarget.set(-0.56, 0.14, 0.05);
         }
       } else if (p < 0.75) {
-        // Beat 3: Macro glide down to the Haptic Wristband
-        desiredFov = isMobile ? 38 : 30;
+        const sub = THREE.MathUtils.clamp((p - 0.50) / 0.25, 0, 1);
+        desiredFov = isMobile ? 38 : 29;
         if (isMobile) {
-          _desiredPos.set(-0.22, 0.35, 3.45);
+          _desiredPos.set(-0.22 + sub * 0.12, 0.35 - sub * 0.06, 3.45 - sub * 0.18);
           _desiredTarget.set(0.0, -0.62, 0.42);
         } else {
-          _desiredPos.set(-0.28, 0.16, 2.38);
+          _desiredPos.set(-0.28 + sub * 0.14, 0.18 - sub * 0.04, 2.42 - sub * 0.14);
           _desiredTarget.set(-0.36, -0.48, 0.52);
         }
       } else {
-        // Beat 4: Elevated isometric view showing 360° coverage ring
+        const sub = THREE.MathUtils.clamp((p - 0.75) / 0.25, 0, 1);
         if (isMobile) {
-          _desiredPos.set(0.0, 2.45, 4.55);
+          _desiredPos.set(0.0, 2.35 + sub * 0.15, 4.55);
           _desiredTarget.set(0.0, -0.58, 0.0);
         } else {
-          _desiredPos.set(-0.36, 2.35, 3.85);
-          _desiredTarget.set(-0.65, -0.25, 0.0);
+          _desiredPos.set(-0.36, 2.22 + sub * 0.18, 3.88);
+          _desiredTarget.set(-0.65, -0.22, 0.0);
         }
       }
     } else if (section === 3) {
-      // 04 Research: step aside cleanly for Dhaka acoustic chart
+      // 04 Research: calm right-flank framing behind frosted Dhaka chart
       if (isMobile) {
-        _desiredPos.set(0.3, 1.5, 6.4);
-        _desiredTarget.set(0.0, -1.3, 0.0);
+        _desiredPos.set(0.35, 1.45, 6.2);
+        _desiredTarget.set(0.0, -1.25, 0.0);
       } else {
-        _desiredPos.set(0.45, 1.25, 5.6);
-        _desiredTarget.set(-1.35, -0.15, 0.0);
+        _desiredPos.set(0.55, 1.35, 5.35);
+        _desiredTarget.set(-1.25, -0.1, 0.0);
       }
     } else if (section === 4) {
-      // 05 Engineering: Exploded anatomy angle + spec-card hover focus
+      // 05 Engineering: scrubbed exploded orbital sweep + spec-card hover focus
       desiredFov = isMobile ? 42 : 31;
       if (isMobile) {
-        _desiredPos.set(-1.65, 0.95, 4.35);
+        _desiredPos.set(-1.55 - engProgress * 0.25, 0.95 + engProgress * 0.15, 4.35 - engProgress * 0.2);
         _desiredTarget.set(0.05, -0.55, 0.0);
       } else {
-        _desiredPos.set(-1.72, 0.92, 3.65);
+        _desiredPos.set(-1.62 - engProgress * 0.28, 0.88 + engProgress * 0.18, 3.72 - engProgress * 0.24);
         _desiredTarget.set(-0.56, -0.06, 0.02);
       }
       if (!isMobile && hoveredPart === 'mics') {
@@ -136,13 +136,13 @@ export function SceneRig({ inspectMode }: SceneRigProps) {
         _desiredTarget.set(0.42, -0.4, 0.42);
       }
     } else if (section === 5) {
-      // 06 Roadmap: crisp calm side profile
+      // 06 Roadmap: crisp calm side profile alongside roadmap cards
       if (isMobile) {
-        _desiredPos.set(0.4, 1.15, 5.8);
-        _desiredTarget.set(0.0, -1.15, 0.0);
+        _desiredPos.set(0.45, 1.12, 5.6);
+        _desiredTarget.set(0.0, -1.1, 0.0);
       } else {
-        _desiredPos.set(0.55, 0.55, 4.75);
-        _desiredTarget.set(-1.05, -0.05, 0.0);
+        _desiredPos.set(0.65, 0.58, 4.55);
+        _desiredTarget.set(-1.08, -0.08, 0.0);
       }
     } else {
       // 07 Mission: return to poised hero framing

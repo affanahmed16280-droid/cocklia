@@ -135,7 +135,7 @@ export function HowItWorksSection() {
 
         {/* Desktop: Left vertical step rail (3D scene occupies the open right 62% of viewport) */}
         <div className="mx-auto hidden w-full max-w-[1380px] px-5 md:mt-8 md:block md:px-10">
-          <div className="max-w-[450px] border border-[#0F1714]/[0.12] bg-white/88 shadow-sm backdrop-blur-md">
+          <div className="max-w-[450px] border border-[#0F1714]/[0.12] bg-white/95 shadow-sm backdrop-blur-md">
             <ol className="divide-y divide-[#0F1714]/[0.10]" aria-label="Four detection steps">
               {STEPS.map((step, idx) => {
                 const isActive = reduced || activeStep === idx;
@@ -201,7 +201,7 @@ export function HowItWorksSection() {
 
         {/* Mobile (<768px): Compact bottom active card leaving top 54% unobstructed for 3D */}
         <div className="mx-auto mt-auto w-full max-w-[540px] px-5 md:hidden">
-          <div className="border border-[#0F1714]/[0.14] bg-white/92 p-4 shadow-sm backdrop-blur-md">
+          <div className="border border-[#0F1714]/[0.14] bg-white/95 p-4 shadow-sm backdrop-blur-md">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs text-[#138A72] tabular-nums">

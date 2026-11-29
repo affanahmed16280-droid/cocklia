@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSmoothScroll } from './SmoothScrollProvider';
-import { setInspectMode, subscribeUI } from '@/lib/scrollStore';
+import { scrollState, setInspectMode, subscribeUI } from '@/lib/scrollStore';
 
 const SECTIONS = [
   { id: '#hero', num: '01', label: 'Overview' },
@@ -16,6 +16,7 @@ const SECTIONS = [
 
 export function QuietHud() {
   const { scrollTo } = useSmoothScroll();
+  const railRef = useRef<HTMLDivElement>(null);
   const [activeSection, setActiveSection] = useState(0);
   const [inspectMode, setLocalInspect] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -29,6 +30,11 @@ export function QuietHud() {
 
     const onScroll = () => {
       setScrolled(window.scrollY > 36);
+      if (railRef.current) {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const p = scrollState.progress > 0 ? scrollState.progress : window.scrollY / maxScroll;
+        railRef.current.style.transform = `scaleX(${Math.max(0, Math.min(1, p))})`;
+      }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -59,6 +65,18 @@ export function QuietHud() {
 
   return (
     <>
+      {/* Compositor-only global scroll progress hairline */}
+      <div
+        className="pointer-events-none fixed left-0 right-0 top-0 z-[60] h-[2px] bg-[#0F1714]/[0.06]"
+        aria-hidden="true"
+      >
+        <div
+          ref={railRef}
+          className="h-full origin-left bg-[#138A72]"
+          style={{ transform: 'scaleX(0)' }}
+        />
+      </div>
+
       {/* Minimal Top Navigation */}
       <header
         className={`fixed left-0 right-0 top-0 z-50 border-b transition-colors duration-300 ${
@@ -94,7 +112,7 @@ export function QuietHud() {
                   href={s.id}
                   onClick={(e) => handleLink(e, s.id)}
                   className={`font-mono text-[11px] uppercase tracking-[0.16em] transition-colors ${
-                    isActive ? 'text-[#0F1714] font-medium' : 'text-[#4A5A54] hover:text-[#0F1714]'
+                    isActive ? 'font-medium text-[#0F1714]' : 'text-[#4A5A54] hover:text-[#0F1714]'
                   }`}
                 >
                   <span className="mr-1.5 text-[#5E7069]">{s.num}</span>
@@ -104,13 +122,35 @@ export function QuietHud() {
             })}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              id="hud-3d-orbit-btn"
+              onClick={() => {
+                setMenuOpen(false);
+                setInspectMode(!inspectMode);
+              }}
+              className={`hidden h-9 items-center gap-1.5 border px-3 font-mono text-[11px] uppercase tracking-[0.15em] transition-colors sm:inline-flex ${
+                inspectMode
+                  ? 'border-[#138A72] bg-[#138A72] text-white'
+                  : 'border-[#0F1714]/[0.16] bg-white/85 text-[#4A5A54] hover:border-[#138A72] hover:text-[#138A72]'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  inspectMode ? 'bg-white' : 'bg-[#138A72]'
+                }`}
+              />
+              {inspectMode ? 'Exit 3D' : '3D Orbit'}
+            </button>
+
             <a
               href="/login.html"
-              className="hidden border border-[#0F1714]/[0.18] bg-white/85 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#0F1714] transition-colors hover:border-[#138A72] hover:text-[#138A72] sm:inline-flex"
+              className="hidden h-9 items-center border border-[#0F1714]/[0.18] bg-white/85 px-4 font-mono text-[11px] uppercase tracking-[0.16em] text-[#0F1714] transition-colors hover:border-[#138A72] hover:text-[#138A72] sm:inline-flex"
             >
               Access Dashboard
             </a>
+
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
@@ -154,12 +194,24 @@ export function QuietHud() {
             ))}
           </nav>
 
-          <a
-            href="/login.html"
-            className="mt-6 flex w-full items-center justify-center bg-[#138A72] py-3.5 font-mono text-xs uppercase tracking-[0.18em] text-white"
-          >
-            Access Dashboard
-          </a>
+          <div className="mt-6 flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setInspectMode(!inspectMode);
+              }}
+              className="flex w-full items-center justify-center border border-[#0F1714]/[0.18] bg-white py-3 font-mono text-xs uppercase tracking-[0.18em] text-[#0F1714]"
+            >
+              {inspectMode ? 'Exit 3D Orbit' : 'Inspect 3D Hardware'}
+            </button>
+            <a
+              href="/login.html"
+              className="flex w-full items-center justify-center bg-[#138A72] py-3.5 font-mono text-xs uppercase tracking-[0.18em] text-white"
+            >
+              Access Dashboard
+            </a>
+          </div>
         </div>
       )}
 

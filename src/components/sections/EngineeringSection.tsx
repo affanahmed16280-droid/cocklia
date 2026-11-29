@@ -118,32 +118,32 @@ export function EngineeringSection() {
       {/* Part A: Exploded 3D Anatomy Interactive Stage */}
       <div
         ref={explodeStageRef}
-        className={`relative ${reduced ? 'py-24' : 'h-[230vh]'}`}
+        className={`relative ${reduced ? 'py-24' : 'h-[240vh]'}`}
       >
         <div
           className={`${
             reduced ? 'relative' : 'sticky top-0 h-[100svh]'
-          } flex flex-col justify-end pb-6 pt-20 md:justify-center md:pb-10 md:pt-24`}
+          } flex flex-col justify-end pb-5 pt-20 md:justify-center md:pb-6 md:pt-20`}
         >
           <div className="mx-auto w-full max-w-[1380px] px-5 md:px-10">
             <div className="max-w-[470px]">
-              <div className="border border-[#0F1714]/[0.10] bg-white/90 px-4 py-3 shadow-sm backdrop-blur-md md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
-                <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
+              <div className="border border-[#0F1714]/[0.10] bg-white/95 px-4 py-3 shadow-sm backdrop-blur-md md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+                <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
                   04 / Engineering Progress
                 </p>
                 <h2
                   id="engineering-heading"
-                  className="font-display text-[clamp(1.85rem,3.6vw,3.15rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#0F1714]"
+                  className="font-display text-[clamp(1.75rem,3.4vw,3.05rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#0F1714]"
                 >
                   Five iterations.
                   <span className="block text-[#4A5A54]">Latest architecture.</span>
                 </h2>
-                <p className="mt-3 text-sm leading-relaxed text-[#4A5A54] md:text-[15px]">
+                <p className="mt-2.5 text-sm leading-relaxed text-[#4A5A54] md:text-[15px]">
                   Hover a subsystem to isolate its geometry inside the exploded hardware stack.
                 </p>
               </div>
 
-              <div className="mt-5 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.12] bg-white/90 shadow-sm backdrop-blur-md">
+              <div className="mt-4 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.12] bg-white/95 shadow-sm backdrop-blur-md">
                 {SUBSYSTEMS.map((sub) => {
                   const isActive = hovered === sub.id;
                   return (
@@ -154,7 +154,7 @@ export function EngineeringSection() {
                       onFocus={() => setHoveredPart(sub.id)}
                       onBlur={() => setHoveredPart(null)}
                       tabIndex={0}
-                      className={`cursor-default p-4 transition-colors md:p-5 ${
+                      className={`cursor-default p-3.5 transition-colors md:p-4 ${
                         isActive ? 'bg-[#F5F7F6]' : 'hover:bg-[#F5F7F6]/60'
                       }`}
                     >
@@ -186,7 +186,7 @@ export function EngineeringSection() {
       </div>
 
       {/* Part B: Real Latest Hardware Studio Showcase & Verified Track Record */}
-      <div className="border-t border-[#0F1714]/[0.10] bg-white py-24 md:py-32">
+      <div className="border-t border-[#0F1714]/[0.10] bg-white/95 py-24 backdrop-blur-sm md:py-32">
         <div className="mx-auto max-w-[1380px] px-5 md:px-10">
           <div className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>

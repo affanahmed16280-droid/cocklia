@@ -127,7 +127,7 @@ export function MissionSection() {
       </div>
 
       {/* Minimal Architectural Footer */}
-      <footer className="border-t border-[#0F1714]/[0.10] bg-[#F5F7F6]/92 py-8 backdrop-blur-sm">
+      <footer className="border-t border-[#0F1714]/[0.10] bg-[#F5F7F6]/95 py-8 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1380px] flex-col justify-between gap-5 px-5 sm:flex-row sm:items-center md:px-10">
           <div className="flex items-center gap-3">
             <img

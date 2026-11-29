@@ -46,10 +46,10 @@ export function RoadmapSection() {
       ref={sectionRef}
       id="roadmap"
       aria-labelledby="roadmap-heading"
-      className="relative z-10 border-t border-[#0F1714]/[0.10] bg-white py-24 md:py-36"
+      className="relative z-10 border-t border-[#0F1714]/[0.10] bg-transparent py-24 md:py-36"
     >
       <div className="mx-auto max-w-[1380px] px-5 md:px-10">
-        <div className="max-w-[700px]">
+        <div className="max-w-[700px] border border-[#0F1714]/[0.10] bg-white/95 p-6 shadow-sm backdrop-blur-md md:p-8">
           <p className="road-reveal mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
             05 / Roadmap
           </p>

@@ -37,8 +37,8 @@ export function StudioCanvas() {
     <div
       id="studio-canvas-wrap"
       style={{ pointerEvents: inspectMode ? 'auto' : 'none' }}
-      className={`fixed inset-0 z-[1] transition-opacity duration-700 ${
-        inspectMode ? 'pointer-events-auto cursor-grab active:cursor-grabbing' : 'pointer-events-none'
+      className={`fixed inset-0 transition-opacity duration-700 ${
+        inspectMode ? 'z-20 pointer-events-auto cursor-grab active:cursor-grabbing' : 'z-[1] pointer-events-none'
       }`}
       aria-hidden={!inspectMode}
     >

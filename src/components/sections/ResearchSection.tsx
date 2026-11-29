@@ -221,10 +221,10 @@ export function ResearchSection() {
       ref={sectionRef}
       id="research"
       aria-labelledby="research-heading"
-      className="relative z-10 border-t border-[#0F1714]/[0.10] bg-white py-24 md:py-36"
+      className="relative z-10 border-t border-[#0F1714]/[0.10] bg-transparent py-24 md:py-36"
     >
       <div className="mx-auto max-w-[1380px] px-5 md:px-10">
-        <div className="res-reveal flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div className="res-reveal flex flex-col justify-between gap-6 border border-[#0F1714]/[0.10] bg-white/95 p-6 shadow-sm backdrop-blur-md md:flex-row md:items-end md:p-8">
           <div className="max-w-[740px]">
             <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
               03 / Research &amp; Feasibility
@@ -245,7 +245,7 @@ export function ResearchSection() {
         </div>
 
         {/* Acoustic Threshold Monitor */}
-        <div className="res-reveal mt-12 border border-[#0F1714]/[0.10] bg-[#F5F7F6] p-5 md:p-7">
+        <div className="res-reveal mt-8 border border-[#0F1714]/[0.10] bg-[#F5F7F6]/95 p-5 shadow-sm backdrop-blur-md md:p-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#0F1714]/[0.10] pb-4">
             <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#4A5A54]">
               Acoustic Signal Filtering · Illustrative Field Model
@@ -285,7 +285,7 @@ export function ResearchSection() {
 
         {/* 3 validated empirical findings */}
         <div
-          className="res-reveal mt-6 grid grid-cols-1 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.10] bg-white md:grid-cols-3 md:divide-x md:divide-y-0"
+          className="res-reveal mt-6 grid grid-cols-1 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.10] bg-white/90 shadow-sm backdrop-blur-md md:grid-cols-3 md:divide-x md:divide-y-0"
           role="list"
         >
           <div className="p-7" role="listitem">
@@ -327,7 +327,7 @@ export function ResearchSection() {
         </div>
 
         {/* Peer-reviewed paper strip */}
-        <div className="res-reveal mt-6 flex flex-col justify-between gap-3 border border-[#0F1714]/[0.10] bg-[#F5F7F6] px-7 py-5 sm:flex-row sm:items-center">
+        <div className="res-reveal mt-6 flex flex-col justify-between gap-3 border border-[#0F1714]/[0.10] bg-[#F5F7F6]/95 px-7 py-5 shadow-sm backdrop-blur-md sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <span className="h-2 w-2 bg-[#138A72]" />
             <p className="text-sm text-[#4A5A54] md:text-[15px]">

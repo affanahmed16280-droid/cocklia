@@ -50,6 +50,14 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
 
     lenis.on('scroll', ScrollTrigger.update);
 
+    const globalTrigger = ScrollTrigger.create({
+      start: 0,
+      end: 'max',
+      onUpdate: (self) => {
+        scrollState.progress = self.progress;
+      },
+    });
+
     const tick = (time: number) => {
       lenis.raf(time * 1000);
     };
@@ -71,6 +79,7 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     return () => {
       media.removeEventListener('change', onMediaChange);
       window.removeEventListener('resize', onResize);
+      globalTrigger.kill();
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenisRef.current = null;

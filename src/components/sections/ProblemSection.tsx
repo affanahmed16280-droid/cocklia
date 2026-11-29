@@ -95,10 +95,10 @@ export function ProblemSection() {
       ref={sectionRef}
       id="problem"
       aria-labelledby="problem-heading"
-      className="relative z-10 border-t border-[#0F1714]/[0.10] bg-white py-24 md:py-36"
+      className="relative z-10 border-t border-[#0F1714]/[0.10] bg-transparent py-24 md:py-36"
     >
       <div className="mx-auto max-w-[1380px] px-5 md:px-10">
-        <div className="mb-14 max-w-[880px]">
+        <div className="mb-14 max-w-[820px] border border-[#0F1714]/[0.10] bg-white/95 p-6 shadow-sm backdrop-blur-md md:p-8">
           <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
             01 / The Problem
           </p>
@@ -121,7 +121,7 @@ export function ProblemSection() {
 
         {/* 3-column architectural stat strip */}
         <div
-          className="prob-grid grid grid-cols-1 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.10] bg-[#F5F7F6] md:grid-cols-3 md:divide-x md:divide-y-0"
+          className="prob-grid grid grid-cols-1 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.10] bg-[#F5F7F6]/95 shadow-sm backdrop-blur-md md:grid-cols-3 md:divide-x md:divide-y-0"
           role="list"
         >
           <article className="prob-card flex flex-col justify-between p-7 md:p-9" role="listitem">
@@ -173,7 +173,7 @@ export function ProblemSection() {
         </div>
 
         {/* Solution Philosophy Bridge */}
-        <div className="mt-16 grid grid-cols-1 gap-8 border-t border-[#0F1714]/[0.10] pt-14 lg:grid-cols-12 lg:items-end">
+        <div className="mt-16 grid grid-cols-1 gap-8 border border-[#0F1714]/[0.10] bg-white/95 p-7 shadow-sm backdrop-blur-md md:p-9 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
               Solution Philosophy
