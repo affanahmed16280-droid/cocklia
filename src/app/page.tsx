@@ -22,7 +22,7 @@ const StudioCanvas = dynamic(
 export default function HomePage() {
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+      if (scrollState.reducedMotion || e.pointerType !== 'mouse') return;
       scrollState.pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       scrollState.pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
     };

@@ -7,6 +7,7 @@ export interface HardwareTextures {
   pcbColor: THREE.CanvasTexture;
   pcbRoughness: THREE.CanvasTexture;
   patchColor: THREE.CanvasTexture;
+  markNeedsUpdate: () => void;
   dispose: () => void;
 }
 
@@ -199,6 +200,14 @@ export function createHardwareTextures(): HardwareTextures {
     pcbColor,
     pcbRoughness,
     patchColor,
+    markNeedsUpdate: () => {
+      twillBump.needsUpdate = true;
+      twillRoughness.needsUpdate = true;
+      neopreneBump.needsUpdate = true;
+      pcbColor.needsUpdate = true;
+      pcbRoughness.needsUpdate = true;
+      patchColor.needsUpdate = true;
+    },
     dispose: () => {
       twillBump.dispose();
       twillRoughness.dispose();

@@ -3,16 +3,13 @@
 @tailwind utilities;
 
 :root {
-  --bg: #FFFFFF;
-  --surface: #F5F7F6;
-  --ink: #0F1714;
-  --muted: #4A5A54;
-  --dim: #5E7069;
-  --accent: #138A72;
-  --accent-bright: #1FA88F;
-  --hazard: #C93B37;
-  --rule: rgba(15, 23, 20, 0.10);
-  --rule-strong: rgba(15, 23, 20, 0.20);
+  --canvas: #0b0c0e;
+  --raised: #101114;
+  --ink: #f5f4f0;
+  --accent: #5fb3a3;
+  --rule: rgba(245, 244, 240, 0.08);
+  --rule-strong: rgba(245, 244, 240, 0.16);
+  color-scheme: dark;
 }
 
 *,
@@ -22,7 +19,7 @@
 }
 
 html {
-  background-color: var(--bg);
+  background-color: var(--canvas);
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
   scroll-behavior: auto;
@@ -34,7 +31,7 @@ html.reduced-motion {
 
 body {
   margin: 0;
-  background-color: var(--bg);
+  background-color: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -44,23 +41,33 @@ body {
 }
 
 ::selection {
-  background: rgba(31, 168, 143, 0.22);
-  color: #0F1714;
+  background: rgba(95, 179, 163, 0.28);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 1.5px solid var(--accent);
-  outline-offset: 3px;
+  outline: 1px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Masked editorial line reveal helper */
+.text-balance {
+  text-wrap: balance;
+}
+
+.text-pretty {
+  text-wrap: pretty;
+}
+
+/* Masked editorial line reveal */
 .reveal-mask {
   overflow: hidden;
   display: block;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
 }
 
 .reveal-line {
@@ -68,20 +75,7 @@ body {
   will-change: transform, opacity;
 }
 
-/* Hairline architectural surface on pure white studio canvas */
-.editorial-card {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--rule);
-  transition: border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.editorial-card:hover {
-  border-color: var(--rule-strong);
-  background: rgba(245, 247, 246, 0.96);
-}
-
-/* Reduced motion static visibility */
+/* Motion safety */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

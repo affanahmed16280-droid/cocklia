@@ -3,12 +3,12 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { scrollState } from '@/lib/scrollStore';
+import { evaluateHardwareYaw } from '@/lib/cameraChoreography';
+import { getActiveMacroPart, scrollState } from '@/lib/scrollStore';
 import { createHardwareTextures } from './textures';
 
-const ACCENT = new THREE.Color('#138A72');
-const ACCENT_BRIGHT = new THREE.Color('#1FA88F');
-const HAZARD = new THREE.Color('#C93B37');
+const ACCENT = new THREE.Color('#5FB3A3');
+const ACCENT_BRIGHT = new THREE.Color('#8FD3C5');
 const DARK_ZERO = new THREE.Color('#000000');
 
 function buildCrownGeometry(): THREE.BufferGeometry {
@@ -106,13 +106,7 @@ function buildVisorGeometry(): THREE.BufferGeometry {
 }
 
 function buildWristbandGeometry(): THREE.BufferGeometry {
-  // Elliptical contoured band with open rear gap / overlap look matching photo 2
-  const segU = 64;
-  const segV = 16;
-  const geo = new THREE.CylinderGeometry(0.46, 0.48, 0.24, segU, segV, false);
-  // Make it a hollow sculpted band by building inner + outer wall via radial extrusion
-  geo.dispose();
-
+  // Elliptical contoured band with open rear gap / overlap look
   const shape = new THREE.Shape();
   const ptsOuter: THREE.Vector2[] = [];
   const ptsInner: THREE.Vector2[] = [];
@@ -224,7 +218,7 @@ export function CochleaHardware() {
       roughnessMap: textures.twillRoughness,
       sheen: 0.35,
       sheenRoughness: 0.78,
-      sheenColor: new THREE.Color('#2A2F38'),
+      sheenColor: new THREE.Color('#4A515C'),
       envMapIntensity: 0.85,
     });
 
@@ -235,7 +229,7 @@ export function CochleaHardware() {
       bumpMap: textures.twillBump,
       bumpScale: 0.01,
       sheen: 0.25,
-      sheenColor: new THREE.Color('#262B33'),
+      sheenColor: new THREE.Color('#434A55'),
       envMapIntensity: 0.8,
     });
 
@@ -286,7 +280,7 @@ export function CochleaHardware() {
       bumpMap: textures.neopreneBump,
       bumpScale: 0.01,
       sheen: 0.3,
-      sheenColor: new THREE.Color('#282D36'),
+      sheenColor: new THREE.Color('#454C57'),
       envMapIntensity: 0.85,
     });
 
@@ -312,6 +306,8 @@ export function CochleaHardware() {
   }, [textures]);
 
   useEffect(() => {
+    textures.markNeedsUpdate();
+
     // Populate compass tick InstancedMesh (36 ticks in 1 draw call)
     const mesh = compassTicksRef.current;
     if (mesh) {
@@ -384,8 +380,11 @@ export function CochleaHardware() {
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     const t = state.clock.getElapsedTime();
-    const { progress, section, hiwProgress, engProgress, pointer, hoveredPart, inspectMode, reducedMotion } = scrollState;
+    const { section, hiwProgress, engProgress, pointer, inspectMode, reducedMotion } = scrollState;
+    const activeMacro = getActiveMacroPart();
     const a = anim.current;
+    const dampVal = (cur: number, target: number, lambda: number) =>
+      reducedMotion ? target : THREE.MathUtils.damp(cur, target, lambda, delta);
 
     // Idle float + subtle cursor parallax in Hero (section 0) and Mission (section 6)
     const idleAllowed = !reducedMotion && !inspectMode;
@@ -393,36 +392,21 @@ export function CochleaHardware() {
     const targetParallaxX = idleAllowed && (section === 0 || section === 6) ? -pointer.y * 0.052 : 0; // ~±3°
     const targetParallaxY = idleAllowed && (section === 0 || section === 6) ? pointer.x * 0.052 : 0;
 
-    a.floatY = THREE.MathUtils.damp(a.floatY, targetFloatY, 5, delta);
-    a.rotX = THREE.MathUtils.damp(a.rotX, targetParallaxX, 5, delta);
-    a.rotY = THREE.MathUtils.damp(a.rotY, targetParallaxY, 5, delta);
+    a.floatY = dampVal(a.floatY, targetFloatY, 5);
+    a.rotX = dampVal(a.rotX, targetParallaxX, 5);
+    a.rotY = dampVal(a.rotY, targetParallaxY, 5);
 
     if (rootRef.current) {
       rootRef.current.position.y = a.floatY;
       rootRef.current.rotation.x = a.rotX;
       // Continuous authored yaw rotation across all 7 scroll sections
-      let baseYaw = 0.54;
-      if (section === 0) {
-        baseYaw = 0.54 + progress * 1.4;
-      } else if (section === 1) {
-        baseYaw = 0.88 + Math.sin(progress * Math.PI * 2) * 0.14;
-      } else if (section === 2) {
-        baseYaw = 0.48 + hiwProgress * 0.72;
-      } else if (section === 3) {
-        baseYaw = 0.28 + progress * 0.45;
-      } else if (section === 4) {
-        baseYaw = 0.42 + engProgress * 0.78;
-      } else if (section === 5) {
-        baseYaw = -0.35 + progress * 0.55;
-      } else {
-        baseYaw = 0.54;
-      }
-      rootRef.current.rotation.y = THREE.MathUtils.damp(rootRef.current.rotation.y, baseYaw + a.rotY, 5, delta);
+      const baseYaw = evaluateHardwareYaw(scrollState);
+      rootRef.current.rotation.y = dampVal(rootRef.current.rotation.y, baseYaw + a.rotY, 5);
     }
 
     // Exploded anatomy state in Section 5 (Engineering: section === 4)
     const targetExplode = section === 4 ? engProgress : 0;
-    a.explode = THREE.MathUtils.damp(a.explode, targetExplode, 6, delta);
+    a.explode = dampVal(a.explode, targetExplode, 6);
 
     if (mcuCoverRef.current && mcuTinyMlRef.current) {
       mcuCoverRef.current.position.x = -a.explode * 0.52;
@@ -441,20 +425,20 @@ export function CochleaHardware() {
       const bandTargetY = isBandFocus ? -0.52 : isRoadmapBring ? -0.42 : -0.44;
       const bandTargetZ = isBandFocus ? 0.62 : isRoadmapBring ? 0.56 : 0.42;
       const bandTargetScale = isBandFocus ? 1.15 : isRoadmapBring ? 0.86 : 0.76;
-      bandGroupRef.current.position.x = THREE.MathUtils.damp(bandGroupRef.current.position.x, bandTargetX, 6, delta);
-      bandGroupRef.current.position.y = THREE.MathUtils.damp(bandGroupRef.current.position.y, bandTargetY, 6, delta);
-      bandGroupRef.current.position.z = THREE.MathUtils.damp(bandGroupRef.current.position.z, bandTargetZ, 6, delta);
-      bandGroupRef.current.scale.setScalar(THREE.MathUtils.damp(bandGroupRef.current.scale.x, bandTargetScale, 6, delta));
+      bandGroupRef.current.position.x = dampVal(bandGroupRef.current.position.x, bandTargetX, 6);
+      bandGroupRef.current.position.y = dampVal(bandGroupRef.current.position.y, bandTargetY, 6);
+      bandGroupRef.current.position.z = dampVal(bandGroupRef.current.position.z, bandTargetZ, 6);
+      bandGroupRef.current.scale.setScalar(dampVal(bandGroupRef.current.scale.x, bandTargetScale, 6));
 
       // Micro-vibration on wristband during Beat 3 ("Haptic Alert Fires")
       const hapticActive = section === 2 && hiwProgress >= 0.50 && hiwProgress < 0.78 && !reducedMotion;
-      a.motorPulse = THREE.MathUtils.damp(a.motorPulse, hapticActive ? 1 : 0, 8, delta);
+      a.motorPulse = dampVal(a.motorPulse, hapticActive ? 1 : 0, 8);
       if (a.motorPulse > 0.02) {
         const buzz = Math.sin(t * 58) * 0.008 * a.motorPulse;
         bandGroupRef.current.rotation.z = buzz;
         bandGroupRef.current.position.x += Math.cos(t * 64) * 0.005 * a.motorPulse;
       } else {
-        bandGroupRef.current.rotation.z = THREE.MathUtils.damp(bandGroupRef.current.rotation.z, -0.08, 6, delta);
+        bandGroupRef.current.rotation.z = dampVal(bandGroupRef.current.rotation.z, -0.08, 6);
       }
     }
 
@@ -470,19 +454,19 @@ export function CochleaHardware() {
       );
     });
 
-    // Subtle part highlight when hovering spec cards in Engineering or during HIW Beat 2
-    const mcuFocus = hoveredPart === 'mcu' || (section === 2 && hiwProgress >= 0.25 && hiwProgress < 0.52);
-    a.podEmissive = THREE.MathUtils.damp(a.podEmissive, mcuFocus ? 1 : 0, 7, delta);
+    // Subtle part highlight when hovering/locking spec cards in Engineering or during HIW Beat 2
+    const mcuFocus = activeMacro === 'mcu' || (section === 2 && hiwProgress >= 0.25 && hiwProgress < 0.52);
+    a.podEmissive = dampVal(a.podEmissive, mcuFocus ? 1 : 0, 7);
     materials.siliconMat.emissive.copy(ACCENT).multiplyScalar(a.podEmissive * 0.65);
     materials.siliconMat.emissiveIntensity = a.podEmissive * 0.85;
 
-    // INMP441 LED triggers: Beat 2 TDOA staggered arrival or hover on 'mics'
+    // INMP441 LED triggers: Beat 2 TDOA staggered arrival or focus on 'mics'
     const micThresholds = [0.22, 0.28, 0.35, 0.42];
     micLedRefs.current.forEach((mat, idx) => {
       if (!mat) return;
       const hitByWave = section === 2 && hiwProgress >= micThresholds[idx] && hiwProgress < 0.62;
-      const active = hoveredPart === 'mics' || hitByWave;
-      a.micEmissive[idx] = THREE.MathUtils.damp(a.micEmissive[idx], active ? 1 : 0, 9, delta);
+      const active = activeMacro === 'mics' || hitByWave;
+      a.micEmissive[idx] = dampVal(a.micEmissive[idx], active ? 1 : 0, 9);
       mat.emissive.copy(ACCENT_BRIGHT);
       mat.emissiveIntensity = a.micEmissive[idx] * 2.2;
       mat.color.copy(a.micEmissive[idx] > 0.2 ? ACCENT_BRIGHT : DARK_ZERO);
@@ -494,10 +478,10 @@ export function CochleaHardware() {
       const isRightMotor = idx === 1;
       const on =
         (isRightMotor && section === 2 && hiwProgress >= 0.48 && hiwProgress < 0.82) ||
-        hoveredPart === 'band';
+        activeMacro === 'band';
       const pulseFactor = isRightMotor && on && !reducedMotion ? 0.75 + 0.25 * Math.sin(t * 24) : on ? 0.85 : 0;
       mat.emissive.copy(ACCENT);
-      mat.emissiveIntensity = THREE.MathUtils.damp(mat.emissiveIntensity, pulseFactor * 1.9, 8, delta);
+      mat.emissiveIntensity = dampVal(mat.emissiveIntensity, pulseFactor * 1.9, 8);
     });
 
     // Acoustic wavefronts + TDOA rays + 360° perimeter in How It Works (section === 2)
@@ -513,7 +497,7 @@ export function CochleaHardware() {
       const scale = 0.2 + phase * 1.8;
       wm.scale.set(scale, scale, 1);
       const targetOp = waveVisibility * (1 - phase) * 0.68 * THREE.MathUtils.clamp(hiwProgress * 6, 0, 1);
-      mat.opacity = THREE.MathUtils.damp(mat.opacity, targetOp, 8, delta);
+      mat.opacity = dampVal(mat.opacity, targetOp, 8);
     });
 
     // TDOA connecting rays from right hazard source toward the 4 mics
@@ -521,26 +505,25 @@ export function CochleaHardware() {
       const mat = tdoaLineMatRefs.current[idx];
       if (!lm || !mat) return;
       const show = inHiw && hiwProgress >= micThresholds[idx] && hiwProgress < 0.60;
-      mat.opacity = THREE.MathUtils.damp(mat.opacity, show ? 0.72 : 0, 8, delta);
+      mat.opacity = dampVal(mat.opacity, show ? 0.72 : 0, 8);
     });
 
     // Right quadrant sector highlight (Beat 2 -> Beat 3)
     if (quadSectorMatRef.current) {
       const hot = inHiw && hiwProgress >= 0.34 && hiwProgress < 0.85;
-      quadSectorMatRef.current.opacity = THREE.MathUtils.damp(quadSectorMatRef.current.opacity, hot ? 0.26 : 0.0, 6, delta);
+      quadSectorMatRef.current.opacity = dampVal(quadSectorMatRef.current.opacity, hot ? 0.26 : 0.0, 6);
     }
 
     // Forward vision cone vs 360° completion perimeter (Beat 4)
     if (forwardConeMatRef.current && ring360MatRef.current) {
       const showCone = section === 0 || (inHiw && hiwProgress >= 0.70);
       const full360 = inHiw && hiwProgress >= 0.74;
-      forwardConeMatRef.current.opacity = THREE.MathUtils.damp(
+      forwardConeMatRef.current.opacity = dampVal(
         forwardConeMatRef.current.opacity,
         showCone ? (full360 ? 0.16 : 0.11) : 0.04,
-        6,
-        delta
+        6
       );
-      ring360MatRef.current.opacity = THREE.MathUtils.damp(ring360MatRef.current.opacity, full360 ? 0.68 : 0.14, 6, delta);
+      ring360MatRef.current.opacity = dampVal(ring360MatRef.current.opacity, full360 ? 0.68 : 0.14, 6);
     }
   });
 
@@ -692,7 +675,7 @@ export function CochleaHardware() {
                 color="#262B34"
                 roughness={0.3}
                 metalness={0.78}
-                emissive="#1FA88F"
+                emissive="#5FB3A3"
                 emissiveIntensity={0}
               />
             </mesh>
@@ -706,13 +689,13 @@ export function CochleaHardware() {
         {[0.85, 1.24, 1.56].map((r, i) => (
           <mesh key={i} rotation={[-Math.PI / 2, 0, 0]}>
             <ringGeometry args={[r - 0.003, r, 96]} />
-            <meshBasicMaterial color="#0F382C" transparent opacity={i === 1 ? 0.18 : 0.10} side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#F5F4F0" transparent opacity={i === 1 ? 0.12 : 0.06} side={THREE.DoubleSide} depthWrite={false} />
           </mesh>
         ))}
 
         {/* Instanced 36 radial compass degree ticks (1 draw call) */}
         <instancedMesh ref={compassTicksRef} args={[tickGeo, undefined, 36]}>
-          <meshBasicMaterial color="#0F382C" transparent opacity={0.24} />
+          <meshBasicMaterial color="#F5F4F0" transparent opacity={0.16} depthWrite={false} />
         </instancedMesh>
 
         {/* Forward visual awareness cone (+Z, +-36 deg) */}
@@ -720,7 +703,7 @@ export function CochleaHardware() {
           <ringGeometry args={[0.18, 1.54, 32, 1, 0, 1.24]} />
           <meshBasicMaterial
             ref={forwardConeMatRef}
-            color="#138A72"
+            color="#5FB3A3"
             transparent
             opacity={0.09}
             side={THREE.DoubleSide}
@@ -733,7 +716,7 @@ export function CochleaHardware() {
           <ringGeometry args={[0.85, 1.54, 32, 1, 0, Math.PI / 2]} />
           <meshBasicMaterial
             ref={quadSectorMatRef}
-            color="#138A72"
+            color="#5FB3A3"
             transparent
             opacity={0}
             side={THREE.DoubleSide}
@@ -746,7 +729,7 @@ export function CochleaHardware() {
           <ringGeometry args={[1.535, 1.565, 96]} />
           <meshBasicMaterial
             ref={ring360MatRef}
-            color="#138A72"
+            color="#5FB3A3"
             transparent
             opacity={0.14}
             side={THREE.DoubleSide}
@@ -769,7 +752,7 @@ export function CochleaHardware() {
               ref={(el) => {
                 waveMatRefs.current[wIdx] = el;
               }}
-              color="#C93B37"
+              color="#F5F4F0"
               transparent
               opacity={0}
               side={THREE.DoubleSide}
@@ -793,7 +776,7 @@ export function CochleaHardware() {
               ref={(el) => {
                 tdoaLineMatRefs.current[idx] = el;
               }}
-              color="#138A72"
+              color="#5FB3A3"
               transparent
               opacity={0}
               depthWrite={false}
