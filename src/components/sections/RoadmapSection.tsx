@@ -4,133 +4,157 @@ import React, { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { ScrollSection } from '@/components/layout/ScrollSection';
-import { useSmoothScroll } from '@/components/SmoothScrollProvider';
-import { displayL, Eyebrow, Frame, HudLabel, LiveDot } from '@/components/ui/primitives';
-import { SECTION_BY_ID } from '@/config/sections';
+import { scrollState, setUISection } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-export interface RoadmapItem {
-  status: 'Now' | 'Next' | 'Ongoing';
-  title: string;
-  body: string;
-  points: string[];
-}
-
-/**
- * Roadmap entries mirror the priorities already published on the live site.
- * Replace via the `items` prop when the plan changes.
- */
-export const ROADMAP_ITEMS: RoadmapItem[] = [
-  {
-    status: 'Now',
-    title: 'Rev 05 hardware',
-    body: 'INMP441 microphone array with on-device TinyML, paired with the directional wristband.',
-    points: ['Field-tested in Dhaka', 'Detection at 95 dB', 'Sound to wrist in under 1 s'],
-  },
-  {
-    status: 'Next',
-    title: 'Companion app',
-    body: 'An Android app and dashboard that connect to the cap and wristband.',
-    points: ['Live sound view', 'Battery status', 'SOS with location'],
-  },
-  {
-    status: 'Ongoing',
-    title: 'Refinement',
-    body: 'Making the system better at the things that matter on a real street, every day.',
-    points: ['Telling sirens from horns', 'Lower latency and power', 'Everyday durability'],
-  },
-];
-
-export interface RoadmapSectionProps {
-  headerSlot?: React.ReactNode;
-  milestonesSlot?: React.ReactNode;
-  items?: RoadmapItem[];
-}
-
-export function RoadmapSection({ headerSlot, milestonesSlot, items = ROADMAP_ITEMS }: RoadmapSectionProps) {
+export function RoadmapSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const { reducedMotion } = useSmoothScroll();
-  const meta = SECTION_BY_ID.roadmap;
 
   useGSAP(
     () => {
-      if (!sectionRef.current || reducedMotion) return;
-      gsap.from('.road-reveal', {
-        y: 32,
-        opacity: 0,
-        duration: 1.3,
-        stagger: 0.1,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 72%', once: true },
+      if (!sectionRef.current) return;
+
+      ScrollTrigger.create({
+        trigger: sectionRef.current,
+        start: 'top center',
+        end: 'bottom center',
+        onEnter: () => setUISection(5),
+        onEnterBack: () => setUISection(5),
       });
-      gsap.from('.road-rule', {
-        scaleX: 0,
-        transformOrigin: 'left center',
-        duration: 1.6,
-        stagger: 0.12,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '.road-list', start: 'top 80%', once: true },
+
+      if (scrollState.reducedMotion) return;
+
+      gsap.from('.road-reveal', {
+        y: 28,
+        opacity: 0,
+        duration: 0.9,
+        stagger: 0.1,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top 76%',
+          once: true,
+        },
       });
     },
-    { scope: sectionRef, dependencies: [reducedMotion], revertOnUpdate: true }
+    { scope: sectionRef }
   );
 
   return (
-    <ScrollSection
+    <section
       ref={sectionRef}
-      sectionId="roadmap"
-      ariaLabelledBy="roadmap-heading"
-      className="relative z-10 bg-canvas py-32 md:py-48"
+      id="roadmap"
+      aria-labelledby="roadmap-heading"
+      className="relative z-10 border-t border-[#0F1714]/[0.10] bg-transparent py-24 md:py-36"
     >
-      <Frame>
-        {headerSlot ?? (
-          <header>
-            <Eyebrow index={meta.num} label="Roadmap" className="road-reveal mb-10" />
-            <h2 id="roadmap-heading" className={`road-reveal ${displayL}`}>
-              What comes next.
-              <span className="block text-ink/35">Nothing we can’t build.</span>
-            </h2>
-          </header>
-        )}
+      <div className="mx-auto max-w-[1380px] px-5 md:px-10">
+        <div className="max-w-[700px] border border-[#0F1714]/[0.10] bg-white/95 p-6 shadow-sm backdrop-blur-md md:p-8">
+          <p className="road-reveal mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
+            05 / Roadmap
+          </p>
+          <h2
+            id="roadmap-heading"
+            className="road-reveal font-display text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#0F1714]"
+          >
+            Focused evolution.
+            <span className="block text-[#4A5A54]">Built for daily reliability.</span>
+          </h2>
+          <p className="road-reveal mt-5 max-w-[52ch] text-base leading-relaxed text-[#4A5A54]">
+            Two practical priorities advancing the wearable platform without speculative bloat.
+          </p>
+        </div>
 
-        {milestonesSlot ?? (
-          <ol className="road-list mt-20 md:mt-28">
-            {items.map((item) => (
-              <li key={item.title} className="road-reveal">
-                <div className="road-rule h-px w-full bg-ink/[0.12]" />
-                <div className="grid grid-cols-1 gap-6 py-10 md:grid-cols-12 md:gap-10 md:py-14">
-                  <div className="flex items-center gap-3 md:col-span-2">
-                    <LiveDot active={item.status === 'Now'} />
-                    <HudLabel className={item.status === 'Now' ? 'text-ink/80' : ''}>{item.status}</HudLabel>
-                  </div>
-                  <div className="md:col-span-5">
-                    <h3 className="font-display text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.02] tracking-display text-ink">
-                      {item.title}
-                    </h3>
-                    <p className="mt-4 max-w-[40ch] text-[15px] leading-relaxed text-ink/55 md:text-[16px]">
-                      {item.body}
-                    </p>
-                  </div>
-                  <ul className="flex flex-col gap-3 md:col-span-5 md:pt-2">
-                    {item.points.map((p) => (
-                      <li
-                        key={p}
-                        className="flex items-baseline gap-4 font-mono text-[12px] uppercase tracking-[0.12em] text-ink/55"
-                      >
-                        <span aria-hidden="true" className="h-px w-4 translate-y-[-3px] bg-ink/25" />
-                        {p}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Milestone 01: Companion Mobile App */}
+          <article className="road-reveal editorial-card flex flex-col justify-between p-7 md:p-9 lg:col-span-7">
+            <div>
+              <div className="flex items-center justify-between border-b border-[#0F1714]/[0.10] pb-4">
+                <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#138A72]">
+                  Priority 01 · Companion Mobile App
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5E7069]">
+                  Android &amp; Portal
+                </span>
+              </div>
+
+              <h3 className="mt-6 font-display text-2xl font-semibold tracking-tight text-[#0F1714]">
+                Live Sound Dashboard, Battery Health &amp; GPS SOS
+              </h3>
+              <p className="mt-3 max-w-[50ch] text-[15px] leading-relaxed text-[#4A5A54]">
+                Direct companion interface linking your Cochlea Cap and wristband to real-time
+                ambient decibel curves, battery telemetry, and one-tap emergency SOS broadcast
+                with live GPS location.
+              </p>
+            </div>
+
+            {/* Clean architectural telemetry schematic */}
+            <div className="mt-8 grid grid-cols-1 gap-3 border-t border-[#0F1714]/[0.10] pt-6 sm:grid-cols-3">
+              <div className="border border-[#0F1714]/[0.10] bg-[#F5F7F6] p-4">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5E7069]">
+                  Telemetry
+                </span>
+                <p className="mt-2 font-display text-sm font-medium text-[#0F1714]">
+                  Live Sound Dashboard
+                </p>
+              </div>
+              <div className="border border-[#0F1714]/[0.10] bg-[#F5F7F6] p-4">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5E7069]">
+                  Power State
+                </span>
+                <p className="mt-2 font-display text-sm font-medium text-[#0F1714]">
+                  Battery Health Monitor
+                </p>
+              </div>
+              <div className="border border-[#C93B37]/40 bg-[#F5F7F6] p-4">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#C93B37]">
+                  Emergency
+                </span>
+                <p className="mt-2 font-display text-sm font-medium text-[#0F1714]">
+                  SOS with Live GPS
+                </p>
+              </div>
+            </div>
+          </article>
+
+          {/* Milestone 02: INMP441 + TinyML Pipeline */}
+          <article className="road-reveal editorial-card flex flex-col justify-between p-7 md:p-9 lg:col-span-5">
+            <div>
+              <div className="flex items-center justify-between border-b border-[#0F1714]/[0.10] pb-4">
+                <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#138A72]">
+                  Priority 02 · Core Hardware &amp; ML
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5E7069]">
+                  Ongoing
+                </span>
+              </div>
+
+              <h3 className="mt-6 font-display text-2xl font-semibold tracking-tight text-[#0F1714]">
+                INMP441 + TinyML Pipeline Refinement
+              </h3>
+              <p className="mt-3 text-[15px] leading-relaxed text-[#4A5A54]">
+                Continued engineering of the digital MEMS microphone array, acoustic classification
+                weights, and enclosure weather-sealing for sustained street reliability.
+              </p>
+            </div>
+
+            <ul className="mt-8 space-y-3 border-t border-[#0F1714]/[0.10] pt-6 text-sm text-[#4A5A54]">
+              <li className="flex items-center gap-3">
+                <span className="h-1.5 w-1.5 bg-[#138A72]" />
+                Higher accuracy between emergency sirens and traffic horns
               </li>
-            ))}
-            <li aria-hidden="true" className="road-rule h-px w-full bg-ink/[0.08]" />
-          </ol>
-        )}
-      </Frame>
-    </ScrollSection>
+              <li className="flex items-center gap-3">
+                <span className="h-1.5 w-1.5 bg-[#138A72]" />
+                Lower latency and power draw across continuous urban operation
+              </li>
+              <li className="flex items-center gap-3">
+                <span className="h-1.5 w-1.5 bg-[#138A72]" />
+                Overall system durability for real-world everyday wear
+              </li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
   );
 }

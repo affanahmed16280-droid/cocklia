@@ -4,302 +4,344 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { ScrollSection } from '@/components/layout/ScrollSection';
-import { ProductPlateSlot } from '@/components/layout/ContentSlot';
-import { useSmoothScroll } from '@/components/SmoothScrollProvider';
-import { bodyL, displayL, displayM, Eyebrow, Frame, HudLabel, LiveDot } from '@/components/ui/primitives';
-import { PRODUCT_ASSETS } from '@/config/assets';
-import { SECTION_BY_ID } from '@/config/sections';
 import {
   HardwarePart,
+  scrollState,
   setHoveredPart,
-  setLockedPart,
-  setSectionProgress,
+  setUISection,
   subscribeUI,
-  toggleLockedPart,
 } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const SUBSYSTEMS: {
   id: Exclude<HardwarePart, null>;
-  num: string;
-  role: string;
+  code: string;
   title: string;
-  body: string;
+  desc: string;
+  spec: string;
 }[] = [
   {
     id: 'mics',
-    num: '01',
-    role: 'Sense',
-    title: 'INMP441 microphones',
-    body: 'Digital MEMS microphones placed around the cap listen in every direction at once.',
+    code: 'SUBSYSTEM · 01',
+    title: 'INMP441 Digital MEMS Arrays',
+    desc: 'High-fidelity digital I2S MEMS microphone capsules continuously sample ambient acoustics with clean signal integrity for sub-millisecond time-of-arrival calculation.',
+    spec: '24-bit I2S · High SNR',
   },
   {
     id: 'mcu',
-    num: '02',
-    role: 'Think',
-    title: 'On-device TinyML',
-    body: 'A small processor on the cap decides what matters and where it came from — locally.',
+    code: 'SUBSYSTEM · 02',
+    title: 'On-Device TinyML Classification',
+    desc: 'Edge inference models execute directly on the cap-mounted microcontroller to intelligently categorize hazards — e.g., distinguishing emergency ambulances from regular horns.',
+    spec: 'Local Edge Inference',
   },
   {
     id: 'band',
-    num: '03',
-    role: 'Tell',
-    title: 'Haptic wristband',
-    body: 'Vibration on the matching side of the wrist. Direction, without a screen.',
+    code: 'SUBSYSTEM · 03',
+    title: '4-Motor Directional Wristband',
+    desc: 'Four dedicated actuators map directly to front, back, left, and right quadrants, pulsing distinct waveforms onto the wrist without obscuring ambient vision.',
+    spec: '4× Isolated Actuators',
   },
 ];
 
-const REVISIONS = ['01', '02', '03', '04', '05'];
+const ITERATIONS = [
+  { num: '01', label: 'Concept Proof' },
+  { num: '02', label: 'Analog Array' },
+  { num: '03', label: 'Wrist Haptics' },
+  { num: '04', label: 'Field Enclosure' },
+  { num: '05', label: 'INMP441 + TinyML', current: true },
+];
 
-export interface EngineeringSectionProps {
-  subsystemsSlot?: React.ReactNode;
-  gallerySlot?: React.ReactNode;
-  iterationsSlot?: React.ReactNode;
-  metricsSlot?: React.ReactNode;
-}
-
-export function EngineeringSection({
-  subsystemsSlot,
-  gallerySlot,
-  iterationsSlot,
-  metricsSlot,
-}: EngineeringSectionProps) {
+export function EngineeringSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
+  const explodeStageRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<HardwarePart>(null);
-  const [locked, setLocked] = useState<HardwarePart>(null);
-  const { reducedMotion } = useSmoothScroll();
-  const meta = SECTION_BY_ID.engineering;
+  const [reduced, setReduced] = useState(false);
 
-  useEffect(
-    () =>
-      subscribeUI((ui) => {
-        setHovered(ui.hoveredPart);
-        setLocked(ui.lockedPart);
-      }),
-    []
-  );
+  useEffect(() => {
+    setReduced(scrollState.reducedMotion);
+    return subscribeUI((ui) => setHovered(ui.hoveredPart));
+  }, []);
 
   useGSAP(
     () => {
       if (!sectionRef.current) return;
-      if (reducedMotion) {
-        setSectionProgress(4, 0.85);
+
+      ScrollTrigger.create({
+        trigger: sectionRef.current,
+        start: 'top center',
+        end: 'bottom center',
+        onEnter: () => setUISection(4),
+        onEnterBack: () => setUISection(4),
+      });
+
+      if (scrollState.reducedMotion) {
+        scrollState.engProgress = 0.85;
         return;
       }
 
-      if (stageRef.current) {
+      if (explodeStageRef.current) {
         ScrollTrigger.create({
-          trigger: stageRef.current,
+          trigger: explodeStageRef.current,
           start: 'top top',
           end: 'bottom bottom',
           scrub: true,
-          onUpdate: (self) => setSectionProgress(4, self.progress),
+          onUpdate: (self) => {
+            scrollState.engProgress = self.progress;
+          },
         });
       }
 
-      gsap.from('.eng-reveal', {
-        y: 32,
+      gsap.from('.eng-card-reveal', {
+        y: 30,
         opacity: 0,
-        duration: 1.3,
-        stagger: 0.1,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '.eng-showcase', start: 'top 75%', once: true },
+        duration: 0.9,
+        stagger: 0.08,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: '.eng-gallery',
+          start: 'top 82%',
+          once: true,
+        },
       });
     },
-    { scope: sectionRef, dependencies: [reducedMotion], revertOnUpdate: true }
+    { scope: sectionRef }
   );
 
   return (
-    <ScrollSection
+    <section
       ref={sectionRef}
-      sectionId="engineering"
-      ariaLabelledBy="engineering-heading"
-      trackProgress={false}
-      className="relative z-10"
+      id="engineering"
+      aria-labelledby="engineering-heading"
+      className="relative z-10 border-t border-[#0F1714]/[0.10]"
     >
-      {/* Part A — exploded hardware stage (3D does the talking) */}
-      <div ref={stageRef} className={`relative ${reducedMotion ? 'py-32' : 'h-[260vh]'}`}>
+      {/* Part A: Exploded 3D Anatomy Interactive Stage */}
+      <div
+        ref={explodeStageRef}
+        className={`relative ${reduced ? 'py-24' : 'h-[240vh]'}`}
+      >
         <div
           className={`${
-            reducedMotion ? 'relative' : 'sticky top-0 h-[100svh]'
-          } flex flex-col justify-end pb-8 pt-24 md:justify-center md:pb-10`}
+            reduced ? 'relative' : 'sticky top-0 h-[100svh]'
+          } flex flex-col justify-end pb-5 pt-20 md:justify-center md:pb-6 md:pt-20`}
         >
-          {!reducedMotion && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-canvas via-canvas/90 to-transparent md:hidden"
-            />
-          )}
-          <Frame className="relative">
-            <div className="max-w-[440px]">
-              <div className="flex items-center justify-between">
-                <Eyebrow index={meta.num} label="Engineering" />
-                {locked && (
-                  <button
-                    type="button"
-                    onClick={() => setLockedPart(null)}
-                    className="font-mono text-[10.5px] uppercase tracking-hud text-ink/50 hover:text-ink"
-                  >
-                    Reset view
-                  </button>
-                )}
+          <div className="mx-auto w-full max-w-[1380px] px-5 md:px-10">
+            <div className="max-w-[470px]">
+              <div className="border border-[#0F1714]/[0.10] bg-white/95 px-4 py-3 shadow-sm backdrop-blur-md md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+                <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
+                  04 / Engineering Progress
+                </p>
+                <h2
+                  id="engineering-heading"
+                  className="font-display text-[clamp(1.75rem,3.4vw,3.05rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#0F1714]"
+                >
+                  Five iterations.
+                  <span className="block text-[#4A5A54]">Latest architecture.</span>
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#4A5A54] md:text-[15px]">
+                  Hover a subsystem to isolate its geometry inside the exploded hardware stack.
+                </p>
               </div>
-              <h2 id="engineering-heading" className={`mt-6 md:mt-8 ${displayM}`}>
-                Three parts.
-                <span className="block text-ink/35">One quiet system.</span>
-              </h2>
 
-              {subsystemsSlot ?? (
-                <ul className="mt-8 border-t border-ink/[0.12] md:mt-12">
-                  {SUBSYSTEMS.map((s) => {
-                    const isLocked = locked === s.id;
-                    const isActive = isLocked || hovered === s.id;
-                    return (
-                      <li key={s.id} className="border-b border-ink/[0.08]">
-                        <button
-                          type="button"
-                          aria-pressed={isLocked}
-                          onClick={() => toggleLockedPart(s.id)}
-                          onMouseEnter={() => setHoveredPart(s.id)}
-                          onMouseLeave={() => setHoveredPart(null)}
-                          onFocus={() => setHoveredPart(s.id)}
-                          onBlur={() => setHoveredPart(null)}
-                          className="group flex w-full items-start gap-5 py-4 text-left md:py-5"
+              <div className="mt-4 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.12] bg-white/95 shadow-sm backdrop-blur-md">
+                {SUBSYSTEMS.map((sub) => {
+                  const isActive = hovered === sub.id;
+                  return (
+                    <div
+                      key={sub.id}
+                      onMouseEnter={() => setHoveredPart(sub.id)}
+                      onMouseLeave={() => setHoveredPart(null)}
+                      onFocus={() => setHoveredPart(sub.id)}
+                      onBlur={() => setHoveredPart(null)}
+                      tabIndex={0}
+                      className={`cursor-default p-3.5 transition-colors md:p-4 ${
+                        isActive ? 'bg-[#F5F7F6]' : 'hover:bg-[#F5F7F6]/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`font-mono text-[10px] uppercase tracking-[0.16em] ${
+                            isActive ? 'text-[#138A72]' : 'text-[#5E7069]'
+                          }`}
                         >
-                          <span
-                            className={`mt-1 font-mono text-[10.5px] tabular-nums transition-colors duration-500 ${
-                              isActive ? 'text-ink' : 'text-ink/30'
-                            }`}
-                          >
-                            {s.num}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center justify-between gap-3">
-                              <span
-                                className={`font-display text-[18px] font-medium tracking-[-0.02em] transition-colors duration-500 md:text-[20px] ${
-                                  isActive ? 'text-ink' : 'text-ink/60 group-hover:text-ink/85'
-                                }`}
-                              >
-                                {s.title}
-                              </span>
-                              <span className="flex items-center gap-2">
-                                <HudLabel>{s.role}</HudLabel>
-                                <LiveDot active={isLocked} />
-                              </span>
-                            </span>
-                            <span
-                              className={`mt-2 hidden text-[14px] leading-relaxed transition-colors duration-500 md:block ${
-                                isActive ? 'text-ink/60' : 'text-ink/35'
-                              }`}
-                            >
-                              {s.body}
-                            </span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              <p className="mt-5 font-mono text-[10.5px] uppercase tracking-hud text-ink/30">
-                Tap a part to focus the camera
-              </p>
+                          {sub.code}
+                        </span>
+                        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#4A5A54]">
+                          {sub.spec}
+                        </span>
+                      </div>
+                      <h3 className="mt-1.5 font-display text-base font-medium tracking-tight text-[#0F1714] md:text-[17px]">
+                        {sub.title}
+                      </h3>
+                      <p className="mt-1.5 hidden text-[13px] leading-relaxed text-[#4A5A54] md:block">
+                        {sub.desc}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </Frame>
+          </div>
         </div>
       </div>
 
-      {/* Part B — the real hardware, iterations, record */}
-      <div className="eng-showcase relative bg-canvas py-32 md:py-48">
-        <Frame>
-          <header className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
-            <h3 className={`eng-reveal lg:col-span-8 ${displayL}`}>
-              Five iterations.
-              <span className="block text-ink/35">Built in Dhaka.</span>
-            </h3>
-            <p className={`eng-reveal lg:col-span-4 ${bodyL}`}>
-              Every revision was built, worn and tested before the next. The current hardware pairs
-              INMP441 microphones with on-device TinyML.
+      {/* Part B: Real Latest Hardware Studio Showcase & Verified Track Record */}
+      <div className="border-t border-[#0F1714]/[0.10] bg-white/95 py-24 backdrop-blur-sm md:py-32">
+        <div className="mx-auto max-w-[1380px] px-5 md:px-10">
+          <div className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
+                Latest Production Hardware
+              </p>
+              <h3 className="mt-3 font-display text-[clamp(1.75rem,3.4vw,2.8rem)] font-semibold leading-[1.06] tracking-[-0.035em] text-[#0F1714]">
+                Cap sensing unit &amp; wrist haptic unit.
+              </h3>
+            </div>
+            <p className="max-w-[44ch] text-sm leading-relaxed text-[#4A5A54]">
+              Engineered and tested in Dhaka across five hardware revisions — pairing INMP441
+              MEMS acoustic arrays with on-device TinyML hazard classification.
             </p>
-          </header>
+          </div>
 
-          {gallerySlot ?? (
-            <div className="mt-20 grid grid-cols-1 gap-10 md:mt-28 lg:grid-cols-2 lg:gap-8">
-              <ProductPlateSlot
-                asset={PRODUCT_ASSETS.cochleaCap}
-                eyebrow="Rev 05 · Sensing unit"
-                title="Cochlea Cap"
-                tag="INMP441 + TinyML"
-                className="eng-reveal"
-              />
-              <ProductPlateSlot
-                asset={PRODUCT_ASSETS.hapticBand}
-                eyebrow="Rev 05 · Output unit"
-                title="Haptic wristband"
-                tag="Directional vibration"
-                maxWidthClass="max-w-[460px]"
-                className="eng-reveal"
-              />
-            </div>
-          )}
-
-          {iterationsSlot ?? (
-            <div className="eng-reveal mt-24 md:mt-32">
-              <div className="flex items-baseline justify-between">
-                <HudLabel>Hardware revisions</HudLabel>
-                <HudLabel className="text-ink/60">Current · Rev 05</HudLabel>
+          {/* Primary Product Images Studio Plates */}
+          <div className="eng-gallery grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* ▼ PRODUCT IMAGE PLACEHOLDER 1 — Latest Cochlea Cap hardware photo.
+                 To replace: drop updated studio render at /public/assets/product/cochlea-cap.webp (.png) */}
+            <figure className="eng-card-reveal editorial-card group overflow-hidden">
+              <div className="relative flex aspect-[4/3] items-center justify-center bg-white p-8 md:p-12">
+                <picture className="w-full max-w-[500px] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]">
+                  <source srcSet="/assets/product/cochlea-cap.webp" type="image/webp" />
+                  <img
+                    src="/assets/product/cochlea-cap.png"
+                    alt="Cochlea Cap latest hardware: matte black cap with mounted INMP441 digital MEMS microphone modules and side microcontroller enclosure."
+                    width={1400}
+                    height={1045}
+                    loading="lazy"
+                    className="h-auto w-full object-contain"
+                  />
+                </picture>
               </div>
-              <ol className="mt-5 grid grid-cols-5">
-                {REVISIONS.map((r, i) => {
-                  const current = i === REVISIONS.length - 1;
-                  return (
-                    <li key={r} className={`border-t pt-4 ${current ? 'border-ink' : 'border-ink/[0.14]'}`}>
-                      <span
-                        className={`font-mono text-[11px] tabular-nums ${current ? 'text-ink' : 'text-ink/30'}`}
-                      >
-                        REV {r}
-                      </span>
-                      {current && (
-                        <span className="mt-2 hidden font-mono text-[10.5px] uppercase tracking-hud text-ink/50 sm:block">
-                          INMP441 + TinyML
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          )}
-
-          {metricsSlot ?? (
-            <dl className="eng-reveal mt-20 grid grid-cols-2 border-t border-ink/[0.12] md:mt-28 md:grid-cols-4">
-              {[
-                { label: 'Hardware iterations', value: '5' },
-                { label: 'Awards', value: '10' },
-                { label: 'Engineered in', value: 'Dhaka' },
-                { label: 'Surgery required', value: 'None' },
-              ].map((m, i) => (
-                <div
-                  key={m.label}
-                  className={`py-8 md:py-10 ${i % 2 === 1 ? 'border-l border-ink/[0.08] pl-6 md:pl-10' : ''} ${
-                    i === 2 ? 'border-t border-ink/[0.08] md:border-l md:border-t-0 md:pl-10' : ''
-                  } ${i === 3 ? 'border-t border-ink/[0.08] md:border-t-0' : ''}`}
-                >
-                  <dt>
-                    <HudLabel>{m.label}</HudLabel>
-                  </dt>
-                  <dd className="mt-5 font-display text-[clamp(2.4rem,4.4vw,4rem)] font-medium leading-none tracking-tightest text-ink tabular-nums">
-                    {m.value}
-                  </dd>
+              <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0F1714]/[0.10] px-6 py-4">
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#138A72]">
+                    Headset Sensing Unit · Rev 05
+                  </span>
+                  <p className="mt-1 font-display text-base font-medium text-[#0F1714]">
+                    Cochlea Cap — INMP441 + TinyML Pod
+                  </p>
                 </div>
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#5E7069]">
+                  TDOA Acoustic Array
+                </span>
+              </figcaption>
+            </figure>
+
+            {/* ▼ PRODUCT IMAGE PLACEHOLDER 2 — Latest Haptic Wristband hardware photo.
+                 To replace: drop updated studio render at /public/assets/product/haptic-band.webp (.png) */}
+            <figure className="eng-card-reveal editorial-card group overflow-hidden">
+              <div className="relative flex aspect-[4/3] items-center justify-center bg-white p-8 md:p-12">
+                <picture className="w-full max-w-[460px] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]">
+                  <source srcSet="/assets/product/haptic-band.webp" type="image/webp" />
+                  <img
+                    src="/assets/product/haptic-band.png"
+                    alt="Cochlea Cap haptic wristband: adjustable black band with Cochlea Cap emblem and compact tactile controller enclosure."
+                    width={1400}
+                    height={1352}
+                    loading="lazy"
+                    className="h-auto w-full object-contain"
+                  />
+                </picture>
+              </div>
+              <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0F1714]/[0.10] px-6 py-4">
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#138A72]">
+                    Tactile Output Unit · 4 Motors
+                  </span>
+                  <p className="mt-1 font-display text-base font-medium text-[#0F1714]">
+                    Directional Haptic Wristband
+                  </p>
+                </div>
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#5E7069]">
+                  Front / Back / Left / Right
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+
+          {/* 5-Iteration Timeline Rail */}
+          <div className="eng-card-reveal mt-12 border border-[#0F1714]/[0.10] bg-[#F5F7F6] p-6 md:p-8">
+            <div className="mb-5 flex items-center justify-between">
+              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#5E7069]">
+                Hardware Evolution
+              </span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#138A72]">
+                5 Iterations Built
+              </span>
+            </div>
+            <ol className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+              {ITERATIONS.map((it) => (
+                <li
+                  key={it.num}
+                  className={`border-t pt-3 ${
+                    it.current ? 'border-[#138A72]' : 'border-[#0F1714]/[0.12]'
+                  }`}
+                >
+                  <span
+                    className={`font-mono text-xs tabular-nums ${
+                      it.current ? 'text-[#138A72]' : 'text-[#5E7069]'
+                    }`}
+                  >
+                    REV {it.num}
+                  </span>
+                  <p
+                    className={`mt-1 text-sm font-medium ${
+                      it.current ? 'text-[#0F1714]' : 'text-[#4A5A54]'
+                    }`}
+                  >
+                    {it.label}
+                  </p>
+                </li>
               ))}
-            </dl>
-          )}
-        </Frame>
+            </ol>
+          </div>
+
+          {/* 4 Verified Track Record Metrics */}
+          <dl className="eng-card-reveal mt-6 grid grid-cols-2 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.10] bg-white md:grid-cols-4 md:divide-x md:divide-y-0">
+            <div className="p-6 md:p-7">
+              <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#5E7069]">
+                Hardware Revisions
+              </dt>
+              <dd className="mt-3 font-display text-3xl font-semibold text-[#0F1714] tabular-nums md:text-4xl">
+                5
+              </dd>
+            </div>
+            <div className="p-6 md:p-7">
+              <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#5E7069]">
+                Prestigious Awards
+              </dt>
+              <dd className="mt-3 font-display text-3xl font-semibold text-[#138A72] tabular-nums md:text-4xl">
+                10
+              </dd>
+            </div>
+            <div className="p-6 md:p-7">
+              <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#5E7069]">
+                Engineering Competitions
+              </dt>
+              <dd className="mt-3 font-display text-3xl font-semibold text-[#0F1714] tabular-nums md:text-4xl">
+                13
+              </dd>
+            </div>
+            <div className="p-6 md:p-7">
+              <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#5E7069]">
+                Peer-Reviewed Paper
+              </dt>
+              <dd className="mt-3 font-display text-3xl font-semibold text-[#0F1714] tabular-nums md:text-4xl">
+                1
+              </dd>
+            </div>
+          </dl>
+        </div>
       </div>
-    </ScrollSection>
+    </section>
   );
 }

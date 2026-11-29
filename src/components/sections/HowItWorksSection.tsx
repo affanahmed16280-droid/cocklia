@@ -4,92 +4,69 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { ScrollSection } from '@/components/layout/ScrollSection';
+import { scrollState, setUIHiwStep, setUISection, subscribeUI } from '@/lib/scrollStore';
 import { useSmoothScroll } from '@/components/SmoothScrollProvider';
-import { DirectionDial } from '@/components/ui/DirectionDial';
-import { displayL, Eyebrow, Frame, HudLabel } from '@/components/ui/primitives';
-import { SECTION_BY_ID } from '@/config/sections';
-import { setSectionProgress, setUIHiwStep, subscribeUI } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-export interface HowItWorksBeat {
-  num: string;
-  verb: string;
-  title: string;
-  body: string;
-  telemetry: { label: string; value: string }[];
-}
-
-export const HOW_IT_WORKS_BEATS: HowItWorksBeat[] = [
+const STEPS = [
   {
     num: '01',
-    verb: 'Detect',
-    title: 'Sound detected.',
-    body: 'INMP441 microphones on the cap listen continuously. When a sound crosses 95 dB — a horn, a siren — the system wakes.',
-    telemetry: [
-      { label: 'Sensor', value: 'INMP441' },
-      { label: 'Threshold', value: '95 dB' },
-    ],
+    title: 'Sound Detected',
+    metric: '> 95 dB',
+    status: 'Threshold Exceeded',
+    desc: 'Microphones continuously monitor ambient sound and trigger instantly when audio exceeds the 95 dB alert threshold — the level of an approaching vehicle horn or siren.',
   },
   {
     num: '02',
-    verb: 'Locate',
-    title: 'Direction calculated.',
-    body: 'On-device TinyML compares the signal across the microphones and resolves where it came from. Nothing leaves the cap.',
-    telemetry: [
-      { label: 'Processing', value: 'TinyML' },
-      { label: 'Result', value: 'Right' },
-    ],
+    title: 'Direction Calculated',
+    metric: 'TDOA · RIGHT',
+    status: 'Quadrant Locked',
+    desc: 'An onboard high-speed microcontroller analyzes the time-of-arrival difference between microphone capsules to pinpoint the quadrant: front, back, left, or right.',
   },
   {
     num: '03',
-    verb: 'Alert',
-    title: 'Your wrist answers.',
-    body: 'The wristband vibrates on the matching side. No screen to check, no sound to hear — the direction is simply felt.',
-    telemetry: [
-      { label: 'Output', value: 'Wristband' },
-      { label: 'Side', value: 'Right' },
-    ],
+    title: 'Haptic Alert Fires',
+    metric: '4 ACTUATORS',
+    status: 'Right Pulse Active',
+    desc: 'The corresponding vibration actuator on the wristband pulses with a distinct waveform. Four dedicated motors deliver clear, unmistakable directional information.',
   },
   {
     num: '04',
-    verb: 'Move',
-    title: 'You move safely.',
-    body: 'You turn, you see it, you step aside. Awareness that once ended at your field of view now reaches all the way around you.',
-    telemetry: [
-      { label: 'Coverage', value: '360°' },
-      { label: 'Sound to wrist', value: '< 1 s' },
-    ],
+    title: 'User Moves Safely',
+    metric: '360° · < 1 s',
+    status: 'Full Coverage',
+    desc: "Expands the wearer's existing forward visual confidence into complete 360° spatial coverage for autonomous urban navigation.",
   },
 ];
 
-export interface HowItWorksSectionProps {
-  headerSlot?: React.ReactNode;
-  stepsSlot?: React.ReactNode;
-  beats?: HowItWorksBeat[];
-}
-
-export function HowItWorksSection({
-  headerSlot,
-  stepsSlot,
-  beats = HOW_IT_WORKS_BEATS,
-}: HowItWorksSectionProps) {
+export function HowItWorksSection() {
   const containerRef = useRef<HTMLElement>(null);
-  const progressRef = useRef<HTMLDivElement>(null);
-  const progressMobileRef = useRef<HTMLDivElement>(null);
-  const { scrollTo, reducedMotion } = useSmoothScroll();
+  const { scrollTo } = useSmoothScroll();
   const [activeStep, setActiveStep] = useState(0);
-  const meta = SECTION_BY_ID['how-it-works'];
+  const [reduced, setReduced] = useState(false);
 
-  useEffect(() => subscribeUI((ui) => setActiveStep(ui.hiwStep)), []);
+  useEffect(() => {
+    setReduced(scrollState.reducedMotion);
+    return subscribeUI((ui) => {
+      setActiveStep(ui.hiwStep);
+    });
+  }, []);
 
   useGSAP(
     () => {
       if (!containerRef.current) return;
 
-      if (reducedMotion) {
-        setSectionProgress(2, 0.85);
+      ScrollTrigger.create({
+        trigger: containerRef.current,
+        start: 'top center',
+        end: 'bottom center',
+        onEnter: () => setUISection(2),
+        onEnterBack: () => setUISection(2),
+      });
+
+      if (scrollState.reducedMotion) {
+        scrollState.hiwProgress = 0.85;
         setUIHiwStep(3);
         return;
       }
@@ -100,219 +77,161 @@ export function HowItWorksSection({
         end: 'bottom bottom',
         scrub: true,
         onUpdate: (self) => {
-          const p = self.progress;
-          setSectionProgress(2, p);
-          setUIHiwStep(Math.min(3, Math.floor(p * 4)));
-          const t = `scaleX(${p.toFixed(4)})`;
-          if (progressRef.current) progressRef.current.style.transform = t;
-          if (progressMobileRef.current) progressMobileRef.current.style.transform = t;
+          scrollState.hiwProgress = self.progress;
+          const idx = Math.min(3, Math.floor(self.progress * 4));
+          setUIHiwStep(idx);
         },
       });
-
-      gsap.from('.hiw-intro', {
-        y: 24,
-        opacity: 0,
-        duration: 1.2,
-        stagger: 0.08,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: containerRef.current, start: 'top 70%', once: true },
-      });
     },
-    { scope: containerRef, dependencies: [reducedMotion], revertOnUpdate: true }
+    { scope: containerRef }
   );
 
   const jumpToStep = (idx: number) => {
     if (!containerRef.current) return;
-    if (reducedMotion) return;
+    if (scrollState.reducedMotion) {
+      const targetProgress = (idx + 0.5) / 4;
+      scrollState.hiwProgress = targetProgress;
+      setUIHiwStep(idx);
+      return;
+    }
     const rect = containerRef.current.getBoundingClientRect();
-    const top = window.scrollY + rect.top;
+    const sectionTop = window.scrollY + rect.top;
     const scrollable = Math.max(1, containerRef.current.offsetHeight - window.innerHeight);
-    scrollTo(top + scrollable * ((idx + 0.3) / 4));
+    const targetY = sectionTop + scrollable * ((idx + 0.35) / 4);
+    scrollTo(targetY);
   };
 
-  /* ───────────── Reduced motion: static, fully legible sequence ───────────── */
-  if (reducedMotion) {
-    return (
-      <ScrollSection
-        ref={containerRef}
-        sectionId="how-it-works"
-        ariaLabelledBy="hiw-heading"
-        trackProgress={false}
-        className="relative z-10 bg-canvas py-32"
-      >
-        <Frame>
-          {headerSlot ?? (
-            <header>
-              <Eyebrow index={meta.num} label="How it works" className="mb-10" />
-              <h2 id="hiw-heading" className={displayL}>
-                Sound to safety.
-                <span className="block text-ink/35">In under a second.</span>
-              </h2>
-            </header>
-          )}
-          {stepsSlot ?? (
-            <ol className="mt-20 grid grid-cols-1 border-t border-ink/[0.1] md:grid-cols-2 lg:grid-cols-4">
-              {beats.map((b) => (
-                <li key={b.num} className="border-b border-ink/[0.08] py-10 lg:border-b-0 lg:border-r lg:px-8 lg:first:pl-0 lg:last:border-r-0">
-                  <HudLabel>
-                    {b.num} — {b.verb}
-                  </HudLabel>
-                  <h3 className="mt-6 font-display text-[28px] font-medium tracking-display text-ink">
-                    {b.title}
-                  </h3>
-                  <p className="mt-4 text-[15px] leading-relaxed text-ink/55">{b.body}</p>
-                </li>
-              ))}
-            </ol>
-          )}
-          <DirectionDial step={3} className="mt-16 h-[200px] w-[200px]" />
-        </Frame>
-      </ScrollSection>
-    );
-  }
+  const current = STEPS[activeStep] ?? STEPS[0];
 
-  /* ───────────── Cinematic pinned sequence ───────────── */
   return (
-    <ScrollSection
+    <section
       ref={containerRef}
-      sectionId="how-it-works"
-      ariaLabelledBy="hiw-heading"
-      trackProgress={false}
-      className="relative z-10 h-[440vh]"
+      id="how-it-works"
+      aria-labelledby="hiw-heading"
+      className={`relative z-10 border-t border-[#0F1714]/[0.10] ${
+        reduced ? 'py-24' : 'h-[360vh]'
+      }`}
     >
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
-        {/* Mobile-only scrim so copy reads over the model; desktop keeps the stage clean */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-canvas via-canvas/90 to-transparent md:hidden"
-        />
+      <div
+        className={`${
+          reduced ? 'relative' : 'sticky top-0 h-[100svh]'
+        } flex flex-col justify-between overflow-hidden pb-6 pt-20 md:justify-center md:pb-12 md:pt-24`}
+      >
+        <div className="mx-auto w-full max-w-[1380px] px-5 pt-2 md:px-10 md:pt-0">
+          {/* Top header sits on clean frosted backing on narrow screens so it never collides with 3D cap */}
+          <div className="max-w-[460px] border border-[#0F1714]/[0.10] bg-white/90 px-4 py-3 shadow-sm backdrop-blur-md md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+            <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72] md:mb-3">
+              02 / How It Works
+            </p>
+            <h2
+              id="hiw-heading"
+              className="font-display text-[clamp(1.5rem,3.6vw,3.1rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#0F1714]"
+            >
+              From sound to safety.
+              <span className="block text-[#4A5A54]">In under a second.</span>
+            </h2>
+          </div>
+        </div>
 
-        <Frame className="relative flex h-full flex-col pb-6 pt-20 md:pb-10 md:pt-28">
-          {/* Header row */}
-          {headerSlot ?? (
-            <div className="flex items-start justify-between gap-6">
-              <div>
-                <Eyebrow index={meta.num} label="How it works" className="hiw-intro mb-5 md:mb-7" />
-                <h2
-                  id="hiw-heading"
-                  className="hiw-intro font-display text-[clamp(1.6rem,3vw,2.75rem)] font-medium leading-[1.02] tracking-display text-ink"
-                >
-                  Sound to safety.
-                  <span className="block text-ink/35">In under a second.</span>
-                </h2>
-              </div>
-              <DirectionDial
-                step={activeStep}
-                className="hiw-intro h-[104px] w-[104px] shrink-0 md:hidden"
-              />
-            </div>
-          )}
-
-          {stepsSlot ?? (
-            <>
-              {/* Beat stage — all beats share one grid cell and crossfade */}
-              <div className="mt-auto grid md:mb-14 md:mt-auto md:max-w-[560px]">
-                {beats.map((b, idx) => {
-                  const state = idx === activeStep ? 'active' : idx < activeStep ? 'past' : 'future';
-                  return (
-                    <article
-                      key={b.num}
-                      aria-hidden={state !== 'active'}
-                      className={`col-start-1 row-start-1 transition-all duration-[900ms] ease-quiet ${
-                        state === 'active'
-                          ? 'translate-y-0 opacity-100 blur-0'
-                          : state === 'past'
-                            ? 'pointer-events-none -translate-y-6 opacity-0'
-                            : 'pointer-events-none translate-y-6 opacity-0'
+        {/* Desktop: Left vertical step rail (3D scene occupies the open right 62% of viewport) */}
+        <div className="mx-auto hidden w-full max-w-[1380px] px-5 md:mt-8 md:block md:px-10">
+          <div className="max-w-[450px] border border-[#0F1714]/[0.12] bg-white/95 shadow-sm backdrop-blur-md">
+            <ol className="divide-y divide-[#0F1714]/[0.10]" aria-label="Four detection steps">
+              {STEPS.map((step, idx) => {
+                const isActive = reduced || activeStep === idx;
+                return (
+                  <li key={step.num}>
+                    <button
+                      type="button"
+                      onClick={() => jumpToStep(idx)}
+                      className={`w-full px-5 py-4 text-left transition-colors ${
+                        isActive ? 'bg-[#F5F7F6]' : 'hover:bg-[#F5F7F6]/60'
                       }`}
                     >
-                      <div className="flex items-baseline gap-4">
-                        <span className="font-display text-[clamp(3.5rem,7vw,6.5rem)] font-medium leading-none tracking-tightest text-ink/[0.14] tabular-nums">
-                          {b.num}
-                        </span>
-                        <HudLabel className="text-ink/50">{b.verb}</HudLabel>
-                      </div>
-                      <h3 className="mt-3 font-display text-[clamp(2.1rem,4.6vw,4.4rem)] font-medium leading-[0.98] tracking-display text-ink md:mt-5">
-                        {b.title}
-                      </h3>
-                      <p className="mt-4 max-w-[42ch] text-[14.5px] leading-[1.6] text-ink/60 md:mt-6 md:text-[17px]">
-                        {b.body}
-                      </p>
-                      <dl className="mt-5 flex gap-10 md:mt-8">
-                        {b.telemetry.map((t) => (
-                          <div key={t.label}>
-                            <dt>
-                              <HudLabel>{t.label}</HudLabel>
-                            </dt>
-                            <dd className="mt-1.5 font-mono text-[13px] tabular-nums text-ink">
-                              {t.value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </article>
-                  );
-                })}
-              </div>
-
-              {/* Desktop dial — quiet HUD, bottom right, clear of the model */}
-              <div className="pointer-events-none absolute bottom-36 right-5 hidden sm:right-8 md:block lg:right-14">
-                <DirectionDial step={activeStep} className="h-[200px] w-[200px] lg:h-[220px] lg:w-[220px]" />
-              </div>
-
-              {/* Timeline: 1px track, scrubbed fill, four beats */}
-              <nav aria-label="How it works steps" className="mt-8 md:mt-0">
-                <div className="relative h-px w-full bg-ink/[0.12]">
-                  <div
-                    ref={progressRef}
-                    className="absolute inset-0 hidden origin-left bg-ink/80 md:block"
-                    style={{ transform: 'scaleX(0)' }}
-                  />
-                  <div
-                    ref={progressMobileRef}
-                    className="absolute inset-0 origin-left bg-ink/80 md:hidden"
-                    style={{ transform: 'scaleX(0)' }}
-                  />
-                </div>
-                <ol className="grid grid-cols-4">
-                  {beats.map((b, idx) => {
-                    const isActive = idx === activeStep;
-                    return (
-                      <li key={b.num}>
-                        <button
-                          type="button"
-                          onClick={() => jumpToStep(idx)}
-                          aria-current={isActive ? 'step' : undefined}
-                          className="group flex w-full flex-col items-start gap-1 pt-4 text-left"
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`font-mono text-xs tabular-nums ${
+                              isActive ? 'text-[#138A72]' : 'text-[#5E7069]'
+                            }`}
+                          >
+                            {step.num}
+                          </span>
+                          <span
+                            className={`font-display text-base font-medium tracking-tight ${
+                              isActive ? 'text-[#0F1714]' : 'text-[#4A5A54]'
+                            }`}
+                          >
+                            {step.title}
+                          </span>
+                        </div>
+                        <span
+                          className={`font-mono text-[10px] uppercase tracking-[0.14em] tabular-nums ${
+                            idx === 0 && isActive
+                              ? 'text-[#C93B37]'
+                              : isActive
+                                ? 'text-[#138A72]'
+                                : 'text-[#5E7069]'
+                          }`}
                         >
-                          <span
-                            className={`font-mono text-[10.5px] tabular-nums transition-colors duration-500 ${
-                              isActive ? 'text-ink' : 'text-ink/30 group-hover:text-ink/60'
-                            }`}
-                          >
-                            {b.num}
-                          </span>
-                          <span
-                            className={`hidden font-mono text-[10.5px] uppercase tracking-hud transition-colors duration-500 sm:block ${
-                              isActive ? 'text-ink/80' : 'text-ink/30 group-hover:text-ink/60'
-                            }`}
-                          >
-                            {b.verb}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-                <div className="mt-4 hidden justify-between font-mono text-[10px] uppercase tracking-hud text-ink/30 md:flex">
-                  <span className="tabular-nums">t = 0</span>
-                  <span className="tabular-nums">t &lt; 1 s</span>
-                </div>
-              </nav>
-            </>
-          )}
-        </Frame>
+                          {step.metric}
+                        </span>
+                      </div>
+
+                      {isActive && (
+                        <p className="mt-2.5 text-[13.5px] leading-relaxed text-[#4A5A54]">
+                          {step.desc}
+                        </p>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+
+            {/* Minimal footer telemetry bar */}
+            <div className="flex items-center justify-between border-t border-[#0F1714]/[0.10] px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em]">
+              <span className="text-[#5E7069]">Total Pipeline</span>
+              <span className="text-[#138A72] tabular-nums">
+                {current.status} · &lt; 1.0 s
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile (<768px): Compact bottom active card leaving top 54% unobstructed for 3D */}
+        <div className="mx-auto mt-auto w-full max-w-[540px] px-5 md:hidden">
+          <div className="border border-[#0F1714]/[0.14] bg-white/95 p-4 shadow-sm backdrop-blur-md">
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs text-[#138A72] tabular-nums">
+                  {current.num} / 04
+                </span>
+                <span className="font-display text-base font-semibold text-[#0F1714]">
+                  {current.title}
+                </span>
+              </div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#138A72] tabular-nums">
+                {current.metric}
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed text-[#4A5A54]">{current.desc}</p>
+            <div className="mt-3 flex gap-1.5">
+              {STEPS.map((s, idx) => (
+                <button
+                  key={s.num}
+                  type="button"
+                  aria-label={`Jump to step ${s.num}: ${s.title}`}
+                  onClick={() => jumpToStep(idx)}
+                  className={`h-1 flex-1 transition-colors ${
+                    idx <= activeStep ? 'bg-[#138A72]' : 'bg-[#0F1714]/[0.12]'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
-    </ScrollSection>
+    </section>
   );
 }

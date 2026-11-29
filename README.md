@@ -8,9 +8,7 @@ Cochlea Cap detects dangerous ambient sounds (>95 dB vehicle horns and sirens) u
 ## Architecture & Visual System
 
 - **Framework**: `Next.js 15` (App Router) + `React 19` + `Tailwind CSS` on a pure white studio canvas (`#FFFFFF`, `#F5F7F6` cards, `#0F1714` primary typography, `#138A72` emerald accent, `#C93B37` hazard indicators).
-- **Single-Clock Smooth Scroll**: `SmoothScrollProvider` runs `Lenis` (`autoRaf: false`) and `GSAP ScrollTrigger` off `gsap.ticker`, tracks `prefers-reduced-motion` live, and pauses scroll cleanly when Orbit Inspect mode is active.
-- **Interactive 3D Scroll Engine**: `Three.js` + `@react-three/fiber` + `@react-three/drei` (`StudioCanvas`, `SceneRig`, `ModelSlot`, `CochleaHardware`) with `ACESFilmicToneMapping`, `Environment` + `Lightformer` studio rig, baked `ContactShadows`, adaptive DPR + `PerformanceMonitor`, and declarative camera choreography in `src/lib/cameraChoreography.ts`.
-- **Preloading & Slots**: `src/config/` holds centralized section metadata (`sections.ts`) and asset paths (`assets.ts`); `src/lib/preloader.ts` drives weighted asset + WebGL preloading behind `LoadingCurtain`; `src/components/layout/` (`ScrollSection`, `ContentSlot`) and `src/components/three/ModelSlot.tsx` expose clean drop-in slots for content and CAD models.
+- **Interactive 3D Scroll Engine**: `Three.js` + `@react-three/fiber` + `@react-three/drei` (`StudioCanvas`, `CochleaHardware`, `SceneRig`) featuring a 6-panel matte cotton-twill cap, INMP441 MEMS PCB modules, MCU enclosure, 4-motor directional wristband, and animated 3D TDOA/radar wavefronts synchronized to `GSAP 3.12` + `ScrollTrigger` + `Lenis` smooth scrolling — plus an interactive **Orbit Inspect Mode** (`Inspect 3D Hardware`).
 - **Accessibility & Motion Safety**: Full `prefers-reduced-motion` static layout fallback and WebGL error boundary (`StudioStillFallback` in `src/components/WebGLErrorBoundary.tsx`) backed by pure-white-studio hardware stills.
 - **Dashboard & Portal**: Preserves `public/login.html` and `public/dashboard.html` with `public/css/` styles.
 

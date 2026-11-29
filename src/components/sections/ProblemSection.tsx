@@ -4,186 +4,197 @@ import React, { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { ScrollSection } from '@/components/layout/ScrollSection';
-import { useSmoothScroll } from '@/components/SmoothScrollProvider';
-import { bodyL, displayL, Eyebrow, Frame, HudLabel } from '@/components/ui/primitives';
-import { SECTION_BY_ID } from '@/config/sections';
+import { scrollState, setUISection } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-export interface ProblemSectionProps {
-  headerSlot?: React.ReactNode;
-  statsSlot?: React.ReactNode;
-  bridgeSlot?: React.ReactNode;
-}
-
-export function ProblemSection({ headerSlot, statsSlot, bridgeSlot }: ProblemSectionProps) {
+export function ProblemSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const count70Ref = useRef<HTMLSpanElement>(null);
   const countCostRef = useRef<HTMLSpanElement>(null);
-  const { reducedMotion } = useSmoothScroll();
-  const meta = SECTION_BY_ID.problem;
 
   useGSAP(
     () => {
-      if (!sectionRef.current || reducedMotion) return;
+      if (!sectionRef.current) return;
+
+      ScrollTrigger.create({
+        trigger: sectionRef.current,
+        start: 'top center',
+        end: 'bottom center',
+        onEnter: () => setUISection(1),
+        onEnterBack: () => setUISection(1),
+      });
+
+      if (scrollState.reducedMotion) return;
 
       gsap.from('.prob-line', {
-        yPercent: 110,
-        duration: 1.3,
-        stagger: 0.09,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '.prob-headline', start: 'top 82%', once: true },
-      });
-
-      gsap.from('.prob-stat', {
-        y: 40,
+        yPercent: 105,
         opacity: 0,
-        duration: 1.3,
-        stagger: 0.12,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '.prob-grid', start: 'top 80%', once: true },
-      });
-
-      gsap.from('.prob-rule', {
-        scaleX: 0,
-        transformOrigin: 'left center',
-        duration: 1.6,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: '.prob-grid', start: 'top 85%', once: true },
-      });
-
-      const c70 = { v: 0 };
-      gsap.to(c70, {
-        v: 70,
-        duration: 2,
+        duration: 0.95,
+        stagger: 0.08,
         ease: 'power3.out',
-        scrollTrigger: { trigger: '.prob-grid', start: 'top 78%', once: true },
-        onUpdate: () => {
-          if (count70Ref.current) count70Ref.current.textContent = String(Math.round(c70.v));
-        },
-      });
-
-      const cCost = { v: 0 };
-      gsap.to(cCost, {
-        v: 1.23,
-        duration: 2,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: '.prob-grid', start: 'top 78%', once: true },
-        onUpdate: () => {
-          if (countCostRef.current) countCostRef.current.textContent = cCost.v.toFixed(2);
-        },
-      });
-
-      gsap.from('.prob-bridge-word', {
-        opacity: 0.12,
-        stagger: 0.04,
-        ease: 'none',
         scrollTrigger: {
-          trigger: '.prob-bridge',
-          start: 'top 80%',
-          end: 'bottom 55%',
-          scrub: true,
+          trigger: '.prob-headline',
+          start: 'top 82%',
+          once: true,
+        },
+      });
+
+      gsap.from('.prob-card', {
+        y: 36,
+        opacity: 0,
+        duration: 0.85,
+        stagger: 0.1,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: '.prob-grid',
+          start: 'top 84%',
+          once: true,
+        },
+      });
+
+      const counter70 = { val: 0 };
+      gsap.to(counter70, {
+        val: 70,
+        duration: 1.4,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '.prob-grid',
+          start: 'top 82%',
+          once: true,
+        },
+        onUpdate: () => {
+          if (count70Ref.current) {
+            count70Ref.current.textContent = String(Math.round(counter70.val));
+          }
+        },
+      });
+
+      const counterCost = { val: 0 };
+      gsap.to(counterCost, {
+        val: 23,
+        duration: 1.4,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '.prob-grid',
+          start: 'top 82%',
+          once: true,
+        },
+        onUpdate: () => {
+          if (countCostRef.current) {
+            countCostRef.current.textContent = String(Math.round(counterCost.val));
+          }
         },
       });
     },
-    { scope: sectionRef, dependencies: [reducedMotion], revertOnUpdate: true }
+    { scope: sectionRef }
   );
 
-  const bridgeA = 'We don’t try to restore hearing.';
-  const bridgeB = 'We extend what you already see — into every direction.';
-
   return (
-    <ScrollSection
+    <section
       ref={sectionRef}
-      sectionId="problem"
-      ariaLabelledBy="problem-heading"
-      className="relative z-10 bg-canvas py-32 md:py-48"
+      id="problem"
+      aria-labelledby="problem-heading"
+      className="relative z-10 border-t border-[#0F1714]/[0.10] bg-transparent py-24 md:py-36"
     >
-      <Frame>
-        {headerSlot ?? (
-          <header className="max-w-[1100px]">
-            <Eyebrow index={meta.num} label="The problem" className="mb-10" />
-            <h2 id="problem-heading" className={`prob-headline ${displayL}`}>
-              <span className="reveal-mask">
-                <span className="reveal-line prob-line">The street warns in sound.</span>
+      <div className="mx-auto max-w-[1380px] px-5 md:px-10">
+        <div className="mb-14 max-w-[820px] border border-[#0F1714]/[0.10] bg-white/95 p-6 shadow-sm backdrop-blur-md md:p-8">
+          <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
+            01 / The Problem
+          </p>
+          <h2
+            id="problem-heading"
+            className="prob-headline font-display text-[clamp(2rem,4.5vw,3.9rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#0F1714]"
+          >
+            <span className="reveal-mask">
+              <span className="reveal-line prob-line">
+                The street gives its warnings in sound.
               </span>
-              <span className="reveal-mask">
-                <span className="reveal-line prob-line text-ink/35">
-                  Millions never hear it coming.
-                </span>
+            </span>
+            <span className="reveal-mask">
+              <span className="reveal-line prob-line text-[#4A5A54]">
+                Millions are shut out by cost and surgery.
               </span>
-            </h2>
-          </header>
-        )}
+            </span>
+          </h2>
+        </div>
 
-        {statsSlot ?? (
-          <div className="prob-grid mt-24 md:mt-36">
-            <div className="prob-rule h-px w-full bg-ink/[0.12]" />
-            <div className="grid grid-cols-1 md:grid-cols-3">
-              <article className="prob-stat border-b border-ink/[0.08] py-10 md:border-b-0 md:border-r md:py-12 md:pr-10">
-                <HudLabel>Worldwide</HudLabel>
-                <p className="mt-8 font-display text-[clamp(5rem,11vw,10.5rem)] font-medium leading-[0.85] tracking-tightest text-ink tabular-nums">
-                  <span ref={count70Ref}>70</span>
-                  <span className="text-ink/30">M</span>
-                </p>
-                <p className="mt-8 max-w-[30ch] text-[15px] leading-relaxed text-ink/55">
-                  people are deaf or severely hard of hearing.
-                </p>
-              </article>
+        {/* 3-column architectural stat strip */}
+        <div
+          className="prob-grid grid grid-cols-1 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.10] bg-[#F5F7F6]/95 shadow-sm backdrop-blur-md md:grid-cols-3 md:divide-x md:divide-y-0"
+          role="list"
+        >
+          <article className="prob-card flex flex-col justify-between p-7 md:p-9" role="listitem">
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#5E7069]">
+              Global Prevalence
+            </span>
+            <p className="my-8 font-display text-[clamp(3.2rem,5.2vw,4.7rem)] font-semibold leading-none tracking-[-0.05em] text-[#0F1714] tabular-nums">
+              <span ref={count70Ref}>70</span>
+              <span className="ml-1.5 text-[0.42em] font-medium tracking-normal text-[#138A72]">
+                million
+              </span>
+            </p>
+            <p className="text-sm leading-relaxed text-[#4A5A54] md:text-[15px]">
+              people worldwide are deaf or severely hard of hearing.
+            </p>
+          </article>
 
-              <article className="prob-stat border-b border-ink/[0.08] py-10 md:border-b-0 md:border-r md:px-10 md:py-12">
-                <HudLabel>Cochlear implant</HudLabel>
-                <p className="mt-8 font-display text-[clamp(5rem,11vw,10.5rem)] font-medium leading-[0.85] tracking-tightest text-ink tabular-nums">
-                  <span ref={countCostRef}>1.23</span>
-                </p>
-                <p className="mt-8 max-w-[30ch] text-[15px] leading-relaxed text-ink/55">
-                  crore BDT — roughly. Plus invasive surgery.
-                </p>
-              </article>
+          <article className="prob-card flex flex-col justify-between p-7 md:p-9" role="listitem">
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#5E7069]">
+              Implant Barrier
+            </span>
+            <p className="my-8 font-display text-[clamp(2.2rem,3.6vw,3.2rem)] font-semibold leading-none tracking-[-0.045em] text-[#0F1714] tabular-nums">
+              1 crore <span ref={countCostRef}>23</span>
+              <span className="ml-2 text-[0.45em] font-medium tracking-normal text-[#4A5A54]">
+                lakh BDT
+              </span>
+            </p>
+            <p className="text-sm leading-relaxed text-[#4A5A54] md:text-[15px]">
+              minimum cost of a cochlear implant — alongside{' '}
+              <strong className="font-medium text-[#0F1714]">
+                highly invasive neurosurgery
+              </strong>
+              .
+            </p>
+          </article>
 
-              <article className="prob-stat py-10 md:py-12 md:pl-10">
-                <HudLabel>Who can afford it</HudLabel>
-                <p className="mt-8 font-display text-[clamp(5rem,11vw,10.5rem)] font-medium leading-[0.85] tracking-tightest text-ink/30">
-                  Few.
-                </p>
-                <p className="mt-8 max-w-[30ch] text-[15px] leading-relaxed text-ink/55">
-                  For most deaf people, the only established path to sound is out of reach.
-                </p>
-              </article>
-            </div>
-            <div className="h-px w-full bg-ink/[0.08]" />
+          <article className="prob-card flex flex-col justify-between p-7 md:p-9" role="listitem">
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#5E7069]">
+              Socioeconomic Gap
+            </span>
+            <p className="my-8 font-display text-[clamp(2.4rem,4vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-[#0F1714]">
+              80%
+              <span className="mt-1 block text-[0.65em] text-[#138A72]">Cannot Afford Surgery</span>
+            </p>
+            <p className="text-sm leading-relaxed text-[#4A5A54] md:text-[15px]">
+              Low and middle-income families face an insurmountable financial and surgical barrier — not merely a medical one.
+            </p>
+          </article>
+        </div>
+
+        {/* Solution Philosophy Bridge */}
+        <div className="mt-16 grid grid-cols-1 gap-8 border border-[#0F1714]/[0.10] bg-white/95 p-7 shadow-sm backdrop-blur-md md:p-9 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
+              Solution Philosophy
+            </p>
+            <h3 className="mt-3 font-display text-[clamp(1.65rem,3.1vw,2.5rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#0F1714]">
+              Extend sight into 360° awareness.
+            </h3>
           </div>
-        )}
-
-        {bridgeSlot ?? (
-          <div className="prob-bridge mt-32 grid grid-cols-1 gap-10 md:mt-48 lg:grid-cols-12">
-            <div className="lg:col-span-3">
-              <HudLabel>The approach</HudLabel>
-            </div>
-            <div className="lg:col-span-9">
-              <p className="font-display text-[clamp(1.9rem,4vw,3.6rem)] font-medium leading-[1.08] tracking-display text-ink">
-                {bridgeA.split(' ').map((w, i) => (
-                  <span key={`a${i}`} className="prob-bridge-word">
-                    {w}{' '}
-                  </span>
-                ))}
-                <span className="text-ink/40">
-                  {bridgeB.split(' ').map((w, i) => (
-                    <span key={`b${i}`} className="prob-bridge-word">
-                      {w}{' '}
-                    </span>
-                  ))}
-                </span>
-              </p>
-              <p className={`mt-10 max-w-[56ch] ${bodyL}`}>
-                Deaf people already read the world in front of them with remarkable precision. Cochlea
-                Cap covers everything else — behind, left and right — and turns it into touch.
-              </p>
-            </div>
+          <div className="lg:col-span-7">
+            <p className="max-w-[58ch] text-base leading-relaxed text-[#4A5A54] md:text-[17px]">
+              Instead of attempting invasive sound restoration, Cochlea Cap builds on what deaf
+              individuals already excel at —{' '}
+              <strong className="font-medium text-[#0F1714]">
+                forward visual awareness and lip-reading
+              </strong>{' '}
+              — expanding that confidence behind them and to both sides through intuitive haptic
+              pulses on the wrist.
+            </p>
           </div>
-        )}
-      </Frame>
-    </ScrollSection>
+        </div>
+      </div>
+    </section>
   );
 }
