@@ -13,33 +13,21 @@ interface State {
 export function StudioStillFallback() {
   return (
     <div
-      className="fixed inset-0 z-[1] pointer-events-none flex items-center justify-end overflow-hidden bg-white"
+      className="pointer-events-none fixed inset-0 z-[1] flex items-start justify-center overflow-hidden bg-canvas pt-24 md:items-center md:justify-end md:pr-[6vw] md:pt-0"
       aria-hidden="true"
     >
-      <div className="relative w-full max-w-[960px] h-full flex items-center justify-center opacity-85 px-6 md:translate-x-[10%]">
-        <div className="relative w-full max-w-[620px]">
-          <picture>
-            <source srcSet="/assets/product/cochlea-cap.webp" type="image/webp" />
-            <img
-              src="/assets/product/cochlea-cap.png"
-              alt="Cochlea Cap hardware"
-              className="w-full h-auto object-contain select-none"
-              width={1600}
-              height={1137}
-            />
-          </picture>
-          <picture>
-            <source srcSet="/assets/product/haptic-band.webp" type="image/webp" />
-            <img
-              src="/assets/product/haptic-band.png"
-              alt="Cochlea Cap haptic wristband"
-              className="w-[48%] h-auto object-contain select-none ml-auto -mt-20 mr-4"
-              width={1600}
-              height={1176}
-            />
-          </picture>
-        </div>
-      </div>
+      <figure className="w-[78vw] max-w-[520px] overflow-hidden rounded-[2px] bg-white opacity-90 md:w-[38vw]">
+        <picture>
+          <source srcSet="/assets/product/cochlea-cap.webp" type="image/webp" />
+          <img
+            src="/assets/product/cochlea-cap.png"
+            alt="Cochlea Cap hardware"
+            className="h-auto w-full select-none object-contain"
+            width={1400}
+            height={1045}
+          />
+        </picture>
+      </figure>
     </div>
   );
 }

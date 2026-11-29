@@ -51,7 +51,7 @@ export function StudioCanvas() {
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          toneMappingExposure: 1.0,
           outputColorSpace: THREE.SRGBColorSpace,
         }}
         onCreated={({ gl }) => {
@@ -68,59 +68,62 @@ export function StudioCanvas() {
           });
         }}
       >
-        <color attach="background" args={['#FFFFFF']} />
+        <color attach="background" args={['#0B0C0E']} />
+        <fog attach="fog" args={['#0B0C0E', 7, 14]} />
 
         <PerformanceMonitor
           onDecline={() => setDpr(1)}
           onIncline={() => setDpr(2)}
         />
 
-        {/* Pure white cyclorama softbox HDRI lighting rig */}
-        <Environment frames={1} resolution={256}>
+        {/* Dark studio HDRI: black void with thin strip softboxes so dark materials read by edge light */}
+        <Environment frames={1} resolution={256} background={false}>
+          <color attach="background" args={['#050506']} />
           <group rotation={[0, -0.45, 0]}>
-            {/* Overhead diffused softbox key */}
+            {/* Overhead long softbox key */}
             <Lightformer
               form="rect"
-              intensity={2.1}
+              intensity={1.6}
               color="#FFFFFF"
-              position={[1.5, 4.5, 2.5]}
-              rotation={[Math.PI / 2.6, 0, 0]}
-              scale={[6, 4, 1]}
+              position={[0.5, 5, 1.5]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={[5, 1.6, 1]}
             />
-            {/* Crisp rear-left rim strip articulating twill contour */}
+            {/* Tall rear-left rim strip carving the crown silhouette */}
             <Lightformer
               form="rect"
-              intensity={2.6}
-              color="#E7F2F0"
-              position={[-4.5, 1.8, -3.2]}
+              intensity={3.2}
+              color="#F5F4F0"
+              position={[-4.5, 1.6, -3]}
               rotation={[0, Math.PI / 3, 0]}
-              scale={[4.5, 5, 1]}
+              scale={[0.8, 6, 1]}
             />
-            {/* Soft studio right fill panel */}
+            {/* Rear-right rim strip */}
             <Lightformer
               form="rect"
-              intensity={1.35}
-              color="#EEF3F1"
-              position={[4.2, 1.0, 1.5]}
-              rotation={[0, -Math.PI / 2.3, 0]}
-              scale={[3.5, 3.5, 1]}
+              intensity={2.2}
+              color="#F5F4F0"
+              position={[4.5, 1.4, -2.5]}
+              rotation={[0, -Math.PI / 3, 0]}
+              scale={[0.6, 5, 1]}
             />
-            {/* Clean white studio floor bounce */}
+            {/* Low frontal fill so the patch and PCBs stay legible */}
             <Lightformer
-              form="ring"
-              intensity={0.95}
-              color="#EEF3F1"
-              position={[0, -3.5, 0]}
-              rotation={[-Math.PI / 2, 0, 0]}
-              scale={8}
+              form="rect"
+              intensity={0.55}
+              color="#F5F4F0"
+              position={[0, 0.6, 5]}
+              rotation={[0, Math.PI, 0]}
+              scale={[6, 2, 1]}
             />
           </group>
         </Environment>
 
-        {/* Subtle directional key + rim to articulate twill & ABS chamfer edges */}
-        <directionalLight position={[2.5, 4.2, 3.0]} intensity={1.4} color="#FFFFFF" />
-        <directionalLight position={[-3.2, 1.8, -2.5]} intensity={1.1} color="#D6ECE6" />
-        <ambientLight intensity={0.42} />
+        {/* Key + cool rim to articulate twill weave and ABS chamfers on charcoal */}
+        <directionalLight position={[2.5, 4.2, 3.0]} intensity={1.1} color="#FFFFFF" />
+        <directionalLight position={[-3.4, 2.2, -2.8]} intensity={2.4} color="#E9F2EF" />
+        <directionalLight position={[3.6, 1.2, -3.2]} intensity={1.2} color="#F5F4F0" />
+        <ambientLight intensity={0.18} />
 
         <CochleaHardware />
         <SceneRig inspectMode={inspectMode} />
@@ -129,12 +132,12 @@ export function StudioCanvas() {
         <ContactShadows
           frames={1}
           position={[0, -0.71, 0]}
-          opacity={0.34}
+          opacity={0.7}
           scale={5.5}
-          blur={2.6}
+          blur={2.4}
           far={2.4}
           resolution={256}
-          color="#0F382C"
+          color="#000000"
         />
       </Canvas>
     </div>

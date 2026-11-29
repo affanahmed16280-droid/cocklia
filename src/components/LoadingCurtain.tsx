@@ -17,14 +17,13 @@ export function LoadingCurtain() {
       }
     });
 
-    // Smooth incremental ramp up to ready state
     const interval = window.setInterval(() => {
       setPct((prev) => {
         if (prev >= targetPct) {
           if (prev >= 100) {
             window.clearInterval(interval);
             window.setTimeout(() => setDone(true), 220);
-            window.setTimeout(() => setHidden(true), 820);
+            window.setTimeout(() => setHidden(true), 960);
           }
           return prev;
         }
@@ -50,40 +49,33 @@ export function LoadingCurtain() {
 
   return (
     <div
-      className={`fixed inset-0 z-[150] flex flex-col justify-between bg-white p-6 md:p-12 transition-opacity duration-500 ease-out ${
+      className={`fixed inset-0 z-[150] flex flex-col justify-between bg-canvas px-5 py-6 transition-opacity duration-[750ms] ease-quiet sm:px-8 lg:px-14 lg:py-10 ${
         done ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
       aria-hidden={done}
+      role="status"
+      aria-label={`Loading ${pct}%`}
     >
-      <div className="flex items-center justify-between border-b border-[#0F1714]/[0.10] pb-4">
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#4A5A54]">
-          Cochlea Cap · Acoustic Telemetry System
-        </span>
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#5E7069]">
-          Dhaka · Hardware Rev 05
-        </span>
+      <div className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-hud text-ink/40">
+        <span>Cochlea Cap</span>
+        <span className="hidden sm:inline">Engineered in Dhaka</span>
       </div>
 
-      <div className="my-auto flex flex-col gap-4">
-        <div className="flex items-baseline justify-between">
-          <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#5E7069]">
-            Initializing Studio Scene
+      <div className="flex flex-col gap-5">
+        <div className="flex items-end justify-between gap-6">
+          <span className="font-mono text-[10.5px] uppercase tracking-hud text-ink/40">
+            Initializing
           </span>
-          <span className="font-mono text-3xl font-medium tracking-tight text-[#0F1714] tabular-nums md:text-5xl">
-            {String(pct).padStart(3, '0')}%
+          <span className="font-display text-[clamp(3.5rem,10vw,9rem)] font-medium leading-none tracking-tightest text-ink tabular-nums">
+            {String(pct).padStart(3, '0')}
           </span>
         </div>
-        <div className="h-px w-full bg-[#0F1714]/[0.10]">
+        <div className="relative h-px w-full bg-ink/10">
           <div
-            className="h-px bg-[#138A72] transition-[width] duration-150 ease-out"
-            style={{ width: `${pct}%` }}
+            className="absolute inset-y-0 left-0 origin-left bg-ink/80 transition-transform duration-150 ease-out"
+            style={{ width: '100%', transform: `scaleX(${pct / 100})` }}
           />
         </div>
-      </div>
-
-      <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.18em] text-[#5E7069]">
-        <span>INMP441 + TinyML</span>
-        <span>360° Directional Haptics</span>
       </div>
     </div>
   );

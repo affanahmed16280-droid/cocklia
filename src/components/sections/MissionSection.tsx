@@ -5,6 +5,16 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { MagneticButton } from '@/components/MagneticButton';
+import { useSmoothScroll } from '@/components/SmoothScrollProvider';
+import {
+  ArrowIcon,
+  bodyL,
+  buttonGhost,
+  buttonPrimary,
+  displayXL,
+  Eyebrow,
+  Frame,
+} from '@/components/ui/primitives';
 import { scrollState, setInspectMode, setUISection, subscribeUI } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -12,9 +22,18 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 const ANDROID_APP_URL =
   'https://drive.google.com/file/d/1_1FYEbZfdNhrjB4bIUlsegvJd4NPCz2w/view?usp=drivesdk';
 
+const FOOTER_LINKS = [
+  { href: '#problem', label: 'The Problem' },
+  { href: '#how-it-works', label: 'How It Works' },
+  { href: '#research', label: 'Research' },
+  { href: '#engineering', label: 'Engineering' },
+  { href: '#roadmap', label: 'Roadmap' },
+];
+
 export function MissionSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const [inspectMode, setLocalInspect] = useState(false);
+  const { scrollTo } = useSmoothScroll();
 
   useEffect(() => {
     return subscribeUI((ui) => setLocalInspect(ui.inspectMode));
@@ -55,119 +74,99 @@ export function MissionSection() {
       ref={sectionRef}
       id="mission"
       aria-labelledby="mission-heading"
-      className="relative z-10 flex min-h-[100svh] flex-col justify-between border-t border-[#0F1714]/[0.10] pt-28"
+      className="relative z-10 flex min-h-[100svh] flex-col justify-between border-t border-ink/[0.08] pt-28"
     >
-      <div className="mx-auto my-auto w-full max-w-[1380px] px-5 py-16 md:px-10">
-        <div className="max-w-[680px]">
-          <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
-            06 / Mission
-          </p>
-          <h2
-            id="mission-heading"
-            className="font-display text-[clamp(2.3rem,5.2vw,4.5rem)] font-semibold leading-[0.99] tracking-[-0.045em] text-[#0F1714]"
-          >
+      <Frame className="my-auto py-16">
+        <div className="max-w-[780px]">
+          <Eyebrow index="07" label="Mission" className="mb-8" />
+          <h2 id="mission-heading" className={displayXL}>
             <span className="reveal-mask">
-              <span className="reveal-line mis-line">No surgical risks.</span>
+              <span className="reveal-line mis-line">No surgery.</span>
             </span>
             <span className="reveal-mask">
-              <span className="reveal-line mis-line">No unaffordable price tags.</span>
+              <span className="reveal-line mis-line">No impossible price.</span>
             </span>
             <span className="reveal-mask">
-              <span className="reveal-line mis-line text-[#138A72]">
-                Uncompromised safety.
-              </span>
+              <span className="reveal-line mis-line text-ink/35">Just awareness.</span>
             </span>
           </h2>
 
-          <p className="mt-7 max-w-[50ch] text-base leading-relaxed text-[#4A5A54] md:text-[17px]">
-            Engineered in Dhaka, tested on some of the world&apos;s most demanding streets, and
-            designed for the communities who need it most — delivering uncompromised safety and
-            independent mobility.
+          <p className={`mt-8 max-w-[46ch] ${bodyL}`}>
+            Engineered in Dhaka for the people who need it most — so that walking down a street is
+            never a matter of luck.
           </p>
 
-          <div className="mt-9 flex flex-wrap items-center gap-3.5">
-            <MagneticButton
-              href="/login.html"
-              className="h-12 gap-2.5 bg-[#138A72] px-6 font-mono text-xs font-medium uppercase tracking-[0.16em] text-white hover:bg-[#0F382C]"
-            >
-              Access Dashboard
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path
-                  d="M3 8h10M9 4l4 4-4 4"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+          <div className="mt-10 flex flex-wrap items-center gap-3">
+            <MagneticButton href="/login.html" className={buttonPrimary}>
+              Open dashboard
+              <ArrowIcon />
             </MagneticButton>
 
             <MagneticButton
               href={ANDROID_APP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-12 border border-[#0F1714]/[0.18] bg-white/85 px-6 font-mono text-xs uppercase tracking-[0.16em] text-[#0F1714] hover:border-[#138A72] hover:text-[#138A72]"
+              className={buttonGhost}
             >
-              Download Android App
+              Android app
+              <ArrowIcon direction="up-right" />
             </MagneticButton>
 
             <button
               type="button"
               onClick={() => setInspectMode(!inspectMode)}
-              className={`h-12 border px-5 font-mono text-xs uppercase tracking-[0.16em] transition-colors ${
-                inspectMode
-                  ? 'border-[#138A72] bg-[#138A72]/10 text-[#138A72]'
-                  : 'border-[#0F1714]/[0.16] bg-white/80 text-[#4A5A54] hover:border-[#0F1714]/40 hover:text-[#0F1714]'
-              }`}
+              aria-pressed={inspectMode}
+              className="inline-flex h-12 items-center px-4 font-mono text-[11px] uppercase tracking-[0.16em] text-ink/55 underline decoration-ink/20 underline-offset-[6px] transition-colors hover:text-ink hover:decoration-ink/60"
             >
-              {inspectMode ? 'Exit 3D Inspect' : 'Inspect 3D Hardware'}
+              {inspectMode ? 'Exit 3D' : 'Inspect in 3D'}
             </button>
           </div>
         </div>
-      </div>
+      </Frame>
 
       {/* Minimal Architectural Footer */}
-      <footer className="border-t border-[#0F1714]/[0.10] bg-[#F5F7F6]/95 py-8 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1380px] flex-col justify-between gap-5 px-5 sm:flex-row sm:items-center md:px-10">
+      <footer className="border-t border-ink/[0.08] bg-canvas/90 py-8 backdrop-blur-md">
+        <Frame className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
             <img
               src="/assets/logo.png"
               alt="Cochlea Cap"
-              width={24}
-              height={24}
-              className="h-6 w-6 rounded-full object-cover"
+              width={20}
+              height={20}
+              className="h-5 w-5 rounded-full object-cover"
             />
-            <span className="font-display text-sm font-medium text-[#0F1714]">Cochlea Cap</span>
+            <span className="font-display text-[14px] font-medium tracking-[-0.02em] text-ink">
+              Cochlea Cap
+            </span>
           </div>
 
           <nav
-            className="flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.15em] text-[#5E7069]"
+            className="flex flex-wrap gap-x-7 gap-y-2 font-mono text-[10.5px] uppercase tracking-hud text-ink/45"
             aria-label="Footer navigation"
           >
-            <a href="#problem" className="hover:text-[#0F1714]">
-              Problem
-            </a>
-            <a href="#how-it-works" className="hover:text-[#0F1714]">
-              How It Works
-            </a>
-            <a href="#research" className="hover:text-[#0F1714]">
-              Research
-            </a>
-            <a href="#engineering" className="hover:text-[#0F1714]">
-              Engineering
-            </a>
-            <a href="#roadmap" className="hover:text-[#0F1714]">
-              Roadmap
-            </a>
-            <a href="/login.html" className="text-[#138A72] hover:text-[#0F382C]">
+            {FOOTER_LINKS.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setInspectMode(false);
+                  scrollTo(l.href);
+                }}
+                className="transition-colors hover:text-ink"
+              >
+                {l.label}
+              </a>
+            ))}
+            <a href="/login.html" className="text-accent transition-colors hover:text-ink">
               Dashboard
             </a>
           </nav>
 
-          <p className="font-mono text-[11px] text-[#5E7069]">
-            &copy; {new Date().getFullYear()} Cochlea Cap · Engineered &amp; tested in Dhaka.
+          <p className="font-mono text-[10.5px] uppercase tracking-hud text-ink/35">
+            &copy; {new Date().getFullYear()} · Engineered in Dhaka
           </p>
-        </div>
+        </Frame>
       </footer>
     </section>
   );

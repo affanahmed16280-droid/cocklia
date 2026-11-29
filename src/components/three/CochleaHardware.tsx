@@ -6,9 +6,8 @@ import { useFrame } from '@react-three/fiber';
 import { scrollState } from '@/lib/scrollStore';
 import { createHardwareTextures } from './textures';
 
-const ACCENT = new THREE.Color('#138A72');
-const ACCENT_BRIGHT = new THREE.Color('#1FA88F');
-const HAZARD = new THREE.Color('#C93B37');
+const ACCENT = new THREE.Color('#5FB3A3');
+const ACCENT_BRIGHT = new THREE.Color('#8FD3C5');
 const DARK_ZERO = new THREE.Color('#000000');
 
 function buildCrownGeometry(): THREE.BufferGeometry {
@@ -224,7 +223,7 @@ export function CochleaHardware() {
       roughnessMap: textures.twillRoughness,
       sheen: 0.35,
       sheenRoughness: 0.78,
-      sheenColor: new THREE.Color('#2A2F38'),
+      sheenColor: new THREE.Color('#4A515C'),
       envMapIntensity: 0.85,
     });
 
@@ -235,7 +234,7 @@ export function CochleaHardware() {
       bumpMap: textures.twillBump,
       bumpScale: 0.01,
       sheen: 0.25,
-      sheenColor: new THREE.Color('#262B33'),
+      sheenColor: new THREE.Color('#434A55'),
       envMapIntensity: 0.8,
     });
 
@@ -286,7 +285,7 @@ export function CochleaHardware() {
       bumpMap: textures.neopreneBump,
       bumpScale: 0.01,
       sheen: 0.3,
-      sheenColor: new THREE.Color('#282D36'),
+      sheenColor: new THREE.Color('#454C57'),
       envMapIntensity: 0.85,
     });
 
@@ -692,7 +691,7 @@ export function CochleaHardware() {
                 color="#262B34"
                 roughness={0.3}
                 metalness={0.78}
-                emissive="#1FA88F"
+                emissive="#5FB3A3"
                 emissiveIntensity={0}
               />
             </mesh>
@@ -706,13 +705,13 @@ export function CochleaHardware() {
         {[0.85, 1.24, 1.56].map((r, i) => (
           <mesh key={i} rotation={[-Math.PI / 2, 0, 0]}>
             <ringGeometry args={[r - 0.003, r, 96]} />
-            <meshBasicMaterial color="#0F382C" transparent opacity={i === 1 ? 0.18 : 0.10} side={THREE.DoubleSide} />
+            <meshBasicMaterial color="#F5F4F0" transparent opacity={i === 1 ? 0.12 : 0.06} side={THREE.DoubleSide} depthWrite={false} />
           </mesh>
         ))}
 
         {/* Instanced 36 radial compass degree ticks (1 draw call) */}
         <instancedMesh ref={compassTicksRef} args={[tickGeo, undefined, 36]}>
-          <meshBasicMaterial color="#0F382C" transparent opacity={0.24} />
+          <meshBasicMaterial color="#F5F4F0" transparent opacity={0.16} depthWrite={false} />
         </instancedMesh>
 
         {/* Forward visual awareness cone (+Z, +-36 deg) */}
@@ -720,7 +719,7 @@ export function CochleaHardware() {
           <ringGeometry args={[0.18, 1.54, 32, 1, 0, 1.24]} />
           <meshBasicMaterial
             ref={forwardConeMatRef}
-            color="#138A72"
+            color="#5FB3A3"
             transparent
             opacity={0.09}
             side={THREE.DoubleSide}
@@ -733,7 +732,7 @@ export function CochleaHardware() {
           <ringGeometry args={[0.85, 1.54, 32, 1, 0, Math.PI / 2]} />
           <meshBasicMaterial
             ref={quadSectorMatRef}
-            color="#138A72"
+            color="#5FB3A3"
             transparent
             opacity={0}
             side={THREE.DoubleSide}
@@ -746,7 +745,7 @@ export function CochleaHardware() {
           <ringGeometry args={[1.535, 1.565, 96]} />
           <meshBasicMaterial
             ref={ring360MatRef}
-            color="#138A72"
+            color="#5FB3A3"
             transparent
             opacity={0.14}
             side={THREE.DoubleSide}
@@ -769,7 +768,7 @@ export function CochleaHardware() {
               ref={(el) => {
                 waveMatRefs.current[wIdx] = el;
               }}
-              color="#C93B37"
+              color="#F5F4F0"
               transparent
               opacity={0}
               side={THREE.DoubleSide}
@@ -793,7 +792,7 @@ export function CochleaHardware() {
               ref={(el) => {
                 tdoaLineMatRefs.current[idx] = el;
               }}
-              color="#138A72"
+              color="#5FB3A3"
               transparent
               opacity={0}
               depthWrite={false}

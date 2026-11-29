@@ -4,9 +4,31 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
+import { bodyL, displayL, Eyebrow, Frame, HudLabel, LiveDot } from '@/components/ui/primitives';
 import { scrollState, setUISection } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const FINDINGS = [
+  {
+    value: '95',
+    unit: 'dB',
+    label: 'Alert threshold',
+    body: 'Everyday street noise stays below it. Horns and sirens cross it.',
+  },
+  {
+    value: '< 1',
+    unit: 's',
+    label: 'Sound to wrist',
+    body: 'From detection to vibration — fast enough to turn and look.',
+  },
+  {
+    value: 'Dhaka',
+    unit: '',
+    label: 'Field-tested',
+    body: 'Tested on real streets in one of the world’s most crowded cities.',
+  },
+];
 
 export function ResearchSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -43,14 +65,14 @@ export function ResearchSection() {
     { scope: sectionRef }
   );
 
-  // Restrained editorial acoustic threshold monitor (Dhaka 50-85 dB ambient vs 95 dB threshold)
+  // Dark editorial acoustic monitor (50-85 dB ambient street noise vs 95 dB threshold)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const N = 200;
+    const N = 220;
     const data: number[] = [];
     let level = 68;
     let event = 0;
@@ -59,18 +81,18 @@ export function ResearchSection() {
     let tick = 0;
 
     const nextSample = () => {
-      level += (Math.random() - 0.5) * 5.2 + (68 - level) * 0.05;
-      level = Math.max(50, Math.min(85, level));
-      let v = level + Math.sin(tick * 0.3) * 1.8;
+      level += (Math.random() - 0.5) * 4.8 + (68 - level) * 0.05;
+      level = Math.max(50, Math.min(84, level));
+      let v = level + Math.sin(tick * 0.3) * 1.7;
 
       if (event > 0) {
-        const k = Math.sin((1 - event / 42) * Math.PI);
+        const k = Math.sin((1 - event / 44) * Math.PI);
         v = Math.max(v, level + (eventPeak - level) * k);
         event--;
       } else if (--cooldown <= 0) {
-        event = 42;
-        eventPeak = 98 + Math.random() * 10;
-        cooldown = 140 + Math.random() * 110;
+        event = 44;
+        eventPeak = 100 + Math.random() * 8;
+        cooldown = 150 + Math.random() * 110;
       }
       tick++;
       return Math.max(40, Math.min(118, v));
@@ -84,16 +106,17 @@ export function ResearchSection() {
     let running = false;
     let lastAlert = false;
 
-    const yOf = (db: number) => h - (db / 120) * h;
+    const PAD_TOP = 18;
+    const yOf = (db: number) => PAD_TOP + (h - PAD_TOP) * (1 - (db - 30) / 90);
 
     const draw = () => {
       if (w === 0 || h === 0) return;
       ctx.clearRect(0, 0, w, h);
 
-      // Subtle 1px horizontal decibel rules
-      ctx.strokeStyle = 'rgba(15, 23, 20, 0.08)';
+      // Hairline decibel rules
+      ctx.strokeStyle = 'rgba(245, 244, 240, 0.06)';
       ctx.lineWidth = 1;
-      for (let d = 0; d <= 120; d += 20) {
+      for (let d = 40; d <= 120; d += 20) {
         const y = Math.round(yOf(d)) + 0.5;
         ctx.beginPath();
         ctx.moveTo(0, y);
@@ -101,14 +124,10 @@ export function ResearchSection() {
         ctx.stroke();
       }
 
-      // 50-85 dB ambient urban band
-      ctx.fillStyle = 'rgba(19, 138, 114, 0.12)';
-      ctx.fillRect(0, yOf(85), w, yOf(50) - yOf(85));
-
-      // 95 dB adaptive threshold hairline
+      // 95 dB threshold hairline
       const thY = Math.round(yOf(95)) + 0.5;
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = 'rgba(15, 23, 20, 0.72)';
+      ctx.setLineDash([2, 4]);
+      ctx.strokeStyle = 'rgba(245, 244, 240, 0.45)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, thY);
@@ -116,18 +135,16 @@ export function ResearchSection() {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.font = '500 10px monospace';
-      ctx.fillStyle = '#4A5A54';
+      ctx.font = '500 10px ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(245, 244, 240, 0.55)';
       ctx.textAlign = 'right';
-      ctx.fillText('95 dB ADAPTIVE THRESHOLD', w - 10, thY - 8);
-      ctx.fillStyle = '#138A72';
-      ctx.fillText('AMBIENT STREET NOISE (50–85 dB) · FILTERED', w - 10, yOf(50) - 8);
+      ctx.fillText('95 dB · ALERT THRESHOLD', w - 6, thY - 8);
 
-      // Waveform path
+      // Ambient waveform path
       const step = w / (N - 1);
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.35;
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#138A72';
+      ctx.strokeStyle = 'rgba(245, 244, 240, 0.6)';
       ctx.beginPath();
       data.forEach((d, i) => {
         const x = i * step;
@@ -137,9 +154,9 @@ export function ResearchSection() {
       });
       ctx.stroke();
 
-      // Highlight threshold breaches (>95 dB) cleanly in #C93B37
-      ctx.strokeStyle = '#C93B37';
-      ctx.lineWidth = 2.4;
+      // Highlight threshold breaches (>=95 dB) in refined teal
+      ctx.strokeStyle = '#5FB3A3';
+      ctx.lineWidth = 1.9;
       for (let i = 1; i < N; i++) {
         if (data[i] >= 95 || data[i - 1] >= 95) {
           ctx.beginPath();
@@ -151,9 +168,9 @@ export function ResearchSection() {
 
       const last = data[N - 1];
       const isAlert = last >= 95;
-      ctx.fillStyle = isAlert ? '#C93B37' : '#0F1714';
+      ctx.fillStyle = isAlert ? '#5FB3A3' : '#F5F4F0';
       ctx.beginPath();
-      ctx.arc(w - 2, yOf(last), 3.2, 0, Math.PI * 2);
+      ctx.arc(w - 2, yOf(last), 2.5, 0, Math.PI * 2);
       ctx.fill();
 
       if (isAlert !== lastAlert) {
@@ -221,126 +238,79 @@ export function ResearchSection() {
       ref={sectionRef}
       id="research"
       aria-labelledby="research-heading"
-      className="relative z-10 border-t border-[#0F1714]/[0.10] bg-transparent py-24 md:py-36"
+      className="relative z-10 border-t border-ink/[0.08] bg-transparent py-24 md:py-36"
     >
-      <div className="mx-auto max-w-[1380px] px-5 md:px-10">
-        <div className="res-reveal flex flex-col justify-between gap-6 border border-[#0F1714]/[0.10] bg-white/95 p-6 shadow-sm backdrop-blur-md md:flex-row md:items-end md:p-8">
-          <div className="max-w-[740px]">
-            <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
-              03 / Research &amp; Feasibility
-            </p>
-            <h2
-              id="research-heading"
-              className="font-display text-[clamp(2rem,4.5vw,3.9rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#0F1714]"
-            >
-              Field-tested in Dhaka.
-              <span className="block text-[#4A5A54]">
-                One of the noisiest cities on earth.
-              </span>
+      <Frame>
+        <div className="res-reveal grid grid-cols-1 gap-8 border border-ink/[0.10] bg-canvas/84 p-6 backdrop-blur-md md:p-9 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-8">
+            <Eyebrow index="04" label="Research & feasibility" className="mb-6" />
+            <h2 id="research-heading" className={displayL}>
+              Tested where it&apos;s hardest.
+              <span className="block text-ink/35">The streets of Dhaka.</span>
             </h2>
           </div>
-          <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#5E7069] tabular-nums md:pr-16">
-            23.8103° N · 90.4125° E
+          <p className={`lg:col-span-4 ${bodyL}`}>
+            A threshold only works if it ignores the city and catches the danger. So we tested it on
+            the street, where it has to work.
           </p>
         </div>
 
         {/* Acoustic Threshold Monitor */}
-        <div className="res-reveal mt-8 border border-[#0F1714]/[0.10] bg-[#F5F7F6]/95 p-5 shadow-sm backdrop-blur-md md:p-7">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#0F1714]/[0.10] pb-4">
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#4A5A54]">
-              Acoustic Signal Filtering · Illustrative Field Model
-            </span>
-            <span
-              className={`border px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors ${
-                alertState === 'hazard'
-                  ? 'border-[#C93B37] bg-[#C93B37]/10 text-[#C93B37]'
-                  : 'border-[#0F1714]/[0.14] bg-white text-[#4A5A54]'
-              }`}
-            >
-              {alertState === 'hazard'
-                ? 'Vehicular Hazard > 95 dB · Alert Fired'
-                : 'Routine Urban Noise · Ignored'}
+        <figure className="res-reveal mt-8 border border-ink/[0.10] bg-canvas/84 p-5 backdrop-blur-md md:p-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.08] pb-4">
+            <HudLabel>Acoustic monitor · illustrative</HudLabel>
+            <span className="flex items-center gap-2.5 font-mono text-[10.5px] uppercase tracking-hud text-ink/70">
+              <LiveDot active={alertState === 'hazard'} />
+              <span className="tabular-nums">
+                {alertState === 'hazard' ? 'Hazard · alert fired' : 'Street noise · ignored'}
+              </span>
             </span>
           </div>
 
-          <div className="relative h-[230px] pl-10 md:h-[290px]">
+          <div className="relative h-[220px] pl-9 md:h-[290px]">
             <div
-              className="pointer-events-none absolute bottom-0 left-0 top-0 flex w-9 flex-col justify-between py-0.5 text-right font-mono text-[10px] text-[#5E7069] tabular-nums"
+              className="pointer-events-none absolute bottom-0 left-0 top-0 flex w-8 flex-col justify-between py-1 text-right font-mono text-[10px] text-ink/35 tabular-nums"
               aria-hidden="true"
             >
               <span>120</span>
               <span>95</span>
-              <span>85</span>
-              <span>50</span>
-              <span>0 dB</span>
+              <span>80</span>
+              <span>60</span>
+              <span>30 dB</span>
             </div>
             <canvas
               ref={canvasRef}
               className="h-full w-full"
               role="img"
-              aria-label="Chart illustrating routine Dhaka ambient street noise between 50 and 85 dB being ignored, while high-risk vehicular horns crossing the 95 dB threshold trigger an alert."
+              aria-label="Illustrative chart: everyday street noise stays below the 95 dB threshold and is ignored; loud hazards such as horns cross it and trigger an alert."
             />
           </div>
-        </div>
+        </figure>
 
         {/* 3 validated empirical findings */}
-        <div
-          className="res-reveal mt-6 grid grid-cols-1 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.10] bg-white/90 shadow-sm backdrop-blur-md md:grid-cols-3 md:divide-x md:divide-y-0"
-          role="list"
-        >
-          <div className="p-7" role="listitem">
-            <p className="font-display text-3xl font-semibold tracking-tight text-[#0F1714] tabular-nums md:text-4xl">
-              50–85 <span className="text-lg font-medium text-[#4A5A54]">dB</span>
-            </p>
-            <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#0F1714]">
-              Ambient Street Noise
-            </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#4A5A54]">
-              Continuous urban baseline measured across active Dhaka intersections.
-            </p>
-          </div>
-
-          <div className="p-7" role="listitem">
-            <p className="font-display text-3xl font-semibold tracking-tight text-[#138A72] tabular-nums md:text-4xl">
-              95 <span className="text-lg font-medium text-[#138A72]">dB</span>
-            </p>
-            <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#0F1714]">
-              Adaptive Threshold
-            </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#4A5A54]">
-              Calibrated to filter routine crowd noise and trigger exclusively on high-risk
-              vehicular hazards.
-            </p>
-          </div>
-
-          <div className="p-7" role="listitem">
-            <p className="font-display text-3xl font-semibold tracking-tight text-[#0F1714] tabular-nums md:text-4xl">
-              0
-            </p>
-            <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#0F1714]">
-              False Positives
-            </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#4A5A54]">
-              recorded from normal urban babble and background street conversation in field testing.
-            </p>
-          </div>
-        </div>
-
-        {/* Peer-reviewed paper strip */}
-        <div className="res-reveal mt-6 flex flex-col justify-between gap-3 border border-[#0F1714]/[0.10] bg-[#F5F7F6]/95 px-7 py-5 shadow-sm backdrop-blur-md sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
-            <span className="h-2 w-2 bg-[#138A72]" />
-            <p className="text-sm text-[#4A5A54] md:text-[15px]">
-              <strong className="font-medium text-[#0F1714]">Peer-Reviewed Research Paper:</strong>{' '}
-              Full Dhaka acoustic field experiments and threshold validation documented in published
-              scientific literature.
-            </p>
-          </div>
-          <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#5E7069]">
-            Dhaka Field Validation
-          </span>
-        </div>
-      </div>
+        <dl className="res-reveal mt-6 grid grid-cols-1 divide-y divide-ink/[0.08] border border-ink/[0.10] bg-canvas/84 backdrop-blur-md md:grid-cols-3 md:divide-x md:divide-y-0">
+          {FINDINGS.map((f) => (
+            <div key={f.label} className="p-7 md:p-9">
+              <dt>
+                <HudLabel>{f.label}</HudLabel>
+              </dt>
+              <dd className="mt-5">
+                <span className="font-display text-[clamp(2.6rem,4.6vw,4.2rem)] font-medium leading-none tracking-tightest text-ink tabular-nums">
+                  {f.value}
+                </span>
+                {f.unit ? (
+                  <span className="ml-2 font-display text-[20px] font-medium tracking-[-0.02em] text-ink/40">
+                    {f.unit}
+                  </span>
+                ) : null}
+                <p className="mt-4 max-w-[32ch] text-[14.5px] leading-relaxed text-ink/55">
+                  {f.body}
+                </p>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Frame>
     </section>
   );
 }

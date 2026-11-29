@@ -4,6 +4,7 @@ import React, { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
+import { bodyL, displayL, Eyebrow, Frame, HudLabel } from '@/components/ui/primitives';
 import { scrollState, setUISection } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -25,7 +26,11 @@ export function ProblemSection() {
         onEnterBack: () => setUISection(1),
       });
 
-      if (scrollState.reducedMotion) return;
+      if (scrollState.reducedMotion) {
+        if (count70Ref.current) count70Ref.current.textContent = '70';
+        if (countCostRef.current) countCostRef.current.textContent = '1.23';
+        return;
+      }
 
       gsap.from('.prob-line', {
         yPercent: 105,
@@ -72,7 +77,7 @@ export function ProblemSection() {
 
       const counterCost = { val: 0 };
       gsap.to(counterCost, {
-        val: 23,
+        val: 1.23,
         duration: 1.4,
         ease: 'power2.out',
         scrollTrigger: {
@@ -82,7 +87,7 @@ export function ProblemSection() {
         },
         onUpdate: () => {
           if (countCostRef.current) {
-            countCostRef.current.textContent = String(Math.round(counterCost.val));
+            countCostRef.current.textContent = counterCost.val.toFixed(2);
           }
         },
       });
@@ -95,106 +100,81 @@ export function ProblemSection() {
       ref={sectionRef}
       id="problem"
       aria-labelledby="problem-heading"
-      className="relative z-10 border-t border-[#0F1714]/[0.10] bg-transparent py-24 md:py-36"
+      className="relative z-10 border-t border-ink/[0.08] bg-transparent py-24 md:py-36"
     >
-      <div className="mx-auto max-w-[1380px] px-5 md:px-10">
-        <div className="mb-14 max-w-[820px] border border-[#0F1714]/[0.10] bg-white/95 p-6 shadow-sm backdrop-blur-md md:p-8">
-          <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
-            01 / The Problem
-          </p>
-          <h2
-            id="problem-heading"
-            className="prob-headline font-display text-[clamp(2rem,4.5vw,3.9rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#0F1714]"
-          >
+      <Frame>
+        <div className="mb-14 max-w-[900px] border border-ink/[0.10] bg-canvas/82 p-6 backdrop-blur-md md:p-9">
+          <Eyebrow index="02" label="The problem" className="mb-6" />
+          <h2 id="problem-heading" className={`prob-headline ${displayL}`}>
             <span className="reveal-mask">
-              <span className="reveal-line prob-line">
-                The street gives its warnings in sound.
-              </span>
+              <span className="reveal-line prob-line">The street warns in sound.</span>
             </span>
             <span className="reveal-mask">
-              <span className="reveal-line prob-line text-[#4A5A54]">
-                Millions are shut out by cost and surgery.
+              <span className="reveal-line prob-line text-ink/35">
+                Millions never hear it coming.
               </span>
             </span>
           </h2>
         </div>
 
-        {/* 3-column architectural stat strip */}
+        {/* 3-column architectural stat strip over live 3D stage */}
         <div
-          className="prob-grid grid grid-cols-1 divide-y divide-[#0F1714]/[0.10] border border-[#0F1714]/[0.10] bg-[#F5F7F6]/95 shadow-sm backdrop-blur-md md:grid-cols-3 md:divide-x md:divide-y-0"
+          className="prob-grid grid grid-cols-1 divide-y divide-ink/[0.08] border border-ink/[0.10] bg-canvas/82 backdrop-blur-md md:grid-cols-3 md:divide-x md:divide-y-0"
           role="list"
         >
-          <article className="prob-card flex flex-col justify-between p-7 md:p-9" role="listitem">
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#5E7069]">
-              Global Prevalence
-            </span>
-            <p className="my-8 font-display text-[clamp(3.2rem,5.2vw,4.7rem)] font-semibold leading-none tracking-[-0.05em] text-[#0F1714] tabular-nums">
+          <article className="prob-card flex flex-col justify-between p-7 md:p-10" role="listitem">
+            <HudLabel>Worldwide</HudLabel>
+            <p className="my-8 font-display text-[clamp(3.8rem,7.2vw,6.8rem)] font-medium leading-[0.86] tracking-tightest text-ink tabular-nums">
               <span ref={count70Ref}>70</span>
-              <span className="ml-1.5 text-[0.42em] font-medium tracking-normal text-[#138A72]">
-                million
-              </span>
+              <span className="text-ink/35">M</span>
             </p>
-            <p className="text-sm leading-relaxed text-[#4A5A54] md:text-[15px]">
+            <p className="text-[14.5px] leading-relaxed text-ink/55 md:text-[15.5px]">
               people worldwide are deaf or severely hard of hearing.
             </p>
           </article>
 
-          <article className="prob-card flex flex-col justify-between p-7 md:p-9" role="listitem">
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#5E7069]">
-              Implant Barrier
-            </span>
-            <p className="my-8 font-display text-[clamp(2.2rem,3.6vw,3.2rem)] font-semibold leading-none tracking-[-0.045em] text-[#0F1714] tabular-nums">
-              1 crore <span ref={countCostRef}>23</span>
-              <span className="ml-2 text-[0.45em] font-medium tracking-normal text-[#4A5A54]">
-                lakh BDT
-              </span>
+          <article className="prob-card flex flex-col justify-between p-7 md:p-10" role="listitem">
+            <HudLabel>Cochlear implant</HudLabel>
+            <p className="my-8 font-display text-[clamp(3.8rem,7.2vw,6.8rem)] font-medium leading-[0.86] tracking-tightest text-ink tabular-nums">
+              <span ref={countCostRef}>1.23</span>
             </p>
-            <p className="text-sm leading-relaxed text-[#4A5A54] md:text-[15px]">
-              minimum cost of a cochlear implant — alongside{' '}
-              <strong className="font-medium text-[#0F1714]">
-                highly invasive neurosurgery
-              </strong>
-              .
+            <p className="text-[14.5px] leading-relaxed text-ink/55 md:text-[15.5px]">
+              crore BDT — roughly. Plus{' '}
+              <strong className="font-medium text-ink">invasive surgery</strong>.
             </p>
           </article>
 
-          <article className="prob-card flex flex-col justify-between p-7 md:p-9" role="listitem">
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#5E7069]">
-              Socioeconomic Gap
-            </span>
-            <p className="my-8 font-display text-[clamp(2.4rem,4vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-[#0F1714]">
-              80%
-              <span className="mt-1 block text-[0.65em] text-[#138A72]">Cannot Afford Surgery</span>
+          <article className="prob-card flex flex-col justify-between p-7 md:p-10" role="listitem">
+            <HudLabel>Who can afford it</HudLabel>
+            <p className="my-8 font-display text-[clamp(3.8rem,7.2vw,6.8rem)] font-medium leading-[0.86] tracking-tightest text-ink/35">
+              Few.
             </p>
-            <p className="text-sm leading-relaxed text-[#4A5A54] md:text-[15px]">
-              Low and middle-income families face an insurmountable financial and surgical barrier — not merely a medical one.
+            <p className="text-[14.5px] leading-relaxed text-ink/55 md:text-[15.5px]">
+              For most deaf people, the only established path to sound is out of reach.
             </p>
           </article>
         </div>
 
         {/* Solution Philosophy Bridge */}
-        <div className="mt-16 grid grid-cols-1 gap-8 border border-[#0F1714]/[0.10] bg-white/95 p-7 shadow-sm backdrop-blur-md md:p-9 lg:grid-cols-12 lg:items-end">
+        <div className="mt-14 grid grid-cols-1 gap-8 border border-ink/[0.10] bg-canvas/82 p-7 backdrop-blur-md md:p-10 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#138A72]">
-              Solution Philosophy
-            </p>
-            <h3 className="mt-3 font-display text-[clamp(1.65rem,3.1vw,2.5rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#0F1714]">
-              Extend sight into 360° awareness.
+            <HudLabel>The approach</HudLabel>
+            <h3 className="mt-4 font-display text-[clamp(1.65rem,3vw,2.6rem)] font-medium leading-[1.06] tracking-display text-ink">
+              We don&apos;t try to restore hearing.{' '}
+              <span className="text-ink/40">
+                We extend what you already see — into every direction.
+              </span>
             </h3>
           </div>
           <div className="lg:col-span-7">
-            <p className="max-w-[58ch] text-base leading-relaxed text-[#4A5A54] md:text-[17px]">
-              Instead of attempting invasive sound restoration, Cochlea Cap builds on what deaf
-              individuals already excel at —{' '}
-              <strong className="font-medium text-[#0F1714]">
-                forward visual awareness and lip-reading
-              </strong>{' '}
-              — expanding that confidence behind them and to both sides through intuitive haptic
-              pulses on the wrist.
+            <p className={`max-w-[54ch] ${bodyL}`}>
+              Deaf people already read the world in front of them with remarkable precision. Cochlea
+              Cap covers everything else — behind, left and right — and turns it into touch on your
+              wrist.
             </p>
           </div>
         </div>
-      </div>
+      </Frame>
     </section>
   );
 }

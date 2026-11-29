@@ -6,12 +6,28 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { MagneticButton } from '@/components/MagneticButton';
 import { useSmoothScroll } from '@/components/SmoothScrollProvider';
+import {
+  ArrowIcon,
+  bodyL,
+  buttonGhost,
+  buttonPrimary,
+  displayXL,
+  Frame,
+  HudLabel,
+} from '@/components/ui/primitives';
 import { scrollState, setUISection } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const ANDROID_APP_URL =
   'https://drive.google.com/file/d/1_1FYEbZfdNhrjB4bIUlsegvJd4NPCz2w/view?usp=drivesdk';
+
+const SPECS = [
+  { label: 'Coverage', value: '360°' },
+  { label: 'Sound to wrist', value: '< 1 s' },
+  { label: 'Trigger', value: '95 dB' },
+  { label: 'Surgery', value: 'None' },
+];
 
 export function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -57,98 +73,68 @@ export function HeroSection() {
       ref={sectionRef}
       id="hero"
       aria-labelledby="hero-headline"
-      className="relative z-10 flex min-h-[100svh] flex-col justify-end pb-10 pt-[46svh] md:justify-center md:pb-14 md:pt-24"
+      className="relative z-10 flex min-h-[100svh] flex-col justify-end pb-6 pt-[40svh] md:justify-center md:pb-10 md:pt-24"
     >
-      <div className="mx-auto w-full max-w-[1380px] px-5 md:px-10">
-        <div className="max-w-[540px] lg:max-w-[590px]">
-          <div className="hero-fade mb-6 inline-flex items-center gap-2.5 border border-[#0F1714]/[0.12] bg-white/85 px-3 py-1.5 backdrop-blur-sm">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#138A72]" />
-            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#4A5A54]">
-              Directional Haptic Alert Device
-            </span>
-          </div>
+      <Frame>
+        <div className="max-w-[580px] lg:max-w-[640px]">
+          <p className="hero-fade mb-5 font-mono text-[11px] uppercase tracking-hud text-ink/45">
+            Directional haptic alert system
+          </p>
 
-          <h1
-            id="hero-headline"
-            className="font-display text-[clamp(2.65rem,6.1vw,5.4rem)] font-semibold leading-[0.96] tracking-[-0.045em] text-[#0F1714]"
-          >
+          <h1 id="hero-headline" className={displayXL}>
             <span className="reveal-mask">
-              <span className="reveal-line hero-reveal">360° awareness.</span>
+              <span className="reveal-line hero-reveal">Feel where</span>
             </span>
             <span className="reveal-mask">
-              <span className="reveal-line hero-reveal text-[#138A72]">Without surgery.</span>
+              <span className="reveal-line hero-reveal">
+                danger <span className="text-ink/35">comes from.</span>
+              </span>
             </span>
           </h1>
 
-          <p className="hero-fade mt-6 max-w-[44ch] text-[15.5px] leading-relaxed text-[#4A5A54] md:text-[17px]">
-            Cochlea Cap detects dangerous sounds and signals their direction through vibration on a
-            wristband — giving deaf individuals full 360° situational awareness without expensive
-            surgery.
+          <p className={`hero-fade mt-6 max-w-[44ch] text-pretty ${bodyL}`}>
+            Cochlea Cap detects dangerous sounds and tells you their direction through vibration on
+            your wrist. Full 360° awareness for deaf people — in under a second, without surgery.
           </p>
 
-          <div className="hero-fade mt-8 flex flex-wrap items-center gap-3.5">
+          <div className="hero-fade mt-8 flex flex-wrap items-center gap-3">
             <MagneticButton
               href="#how-it-works"
               onClick={(e) => {
                 e.preventDefault();
                 scrollTo('#how-it-works');
               }}
-              className="h-12 gap-2.5 bg-[#138A72] px-6 font-mono text-xs font-medium uppercase tracking-[0.16em] text-white hover:bg-[#0F382C]"
+              className={buttonPrimary}
             >
-              How It Works
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path
-                  d="M8 3v10M3.5 8.5 8 13l4.5-4.5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              See how it works
+              <ArrowIcon direction="down" />
             </MagneticButton>
 
             <MagneticButton
               href={ANDROID_APP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-12 gap-2.5 border border-[#0F1714]/[0.16] bg-white/85 px-6 font-mono text-xs uppercase tracking-[0.16em] text-[#0F1714] hover:border-[#138A72] hover:text-[#138A72]"
+              className={buttonGhost}
             >
-              Download Android App
+              Android app
+              <ArrowIcon direction="up-right" />
             </MagneticButton>
           </div>
 
-          <dl className="hero-fade mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[#0F1714]/[0.10] pt-6 sm:grid-cols-4">
-            <div>
-              <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#5E7069]">
-                Coverage
-              </dt>
-              <dd className="mt-1 font-display text-lg font-semibold text-[#0F1714] tabular-nums">
-                360°
-              </dd>
-            </div>
-            <div>
-              <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#5E7069]">
-                Alert Latency
-              </dt>
-              <dd className="mt-1 font-display text-lg font-semibold text-[#0F1714] tabular-nums">
-                &lt; 1.0 s
-              </dd>
-            </div>
-            <div>
-              <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#5E7069]">
-                Sensing Core
-              </dt>
-              <dd className="mt-1 font-display text-lg font-semibold text-[#0F1714]">INMP441</dd>
-            </div>
-            <div>
-              <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#5E7069]">
-                Inference
-              </dt>
-              <dd className="mt-1 font-display text-lg font-semibold text-[#0F1714]">TinyML</dd>
-            </div>
+          <dl className="hero-fade mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-ink/[0.12] pt-5 sm:grid-cols-4 md:mt-12">
+            {SPECS.map((s) => (
+              <div key={s.label}>
+                <dt>
+                  <HudLabel>{s.label}</HudLabel>
+                </dt>
+                <dd className="mt-1.5 font-display text-[20px] font-medium tracking-[-0.03em] text-ink tabular-nums md:text-[22px]">
+                  {s.value}
+                </dd>
+              </div>
+            ))}
           </dl>
         </div>
-      </div>
+      </Frame>
     </section>
   );
 }
