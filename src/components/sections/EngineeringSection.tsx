@@ -17,6 +17,8 @@ import {
   HardwarePart,
   scrollState,
   setHoveredPart,
+  setSelectedPart,
+  setUIEngPart,
   setUISection,
   subscribeUI,
 } from '@/lib/scrollStore';
@@ -59,11 +61,17 @@ export function EngineeringSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const explodeStageRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<HardwarePart>(null);
+  const [selected, setSelected] = useState<HardwarePart>(null);
+  const [scrollPart, setScrollPart] = useState<HardwarePart>('mics');
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
     setReduced(scrollState.reducedMotion);
-    return subscribeUI((ui) => setHovered(ui.hoveredPart));
+    return subscribeUI((ui) => {
+      setHovered(ui.hoveredPart);
+      setSelected(ui.selectedPart);
+      setScrollPart(ui.engPart);
+    });
   }, []);
 
   useGSAP(
@@ -79,7 +87,7 @@ export function EngineeringSection() {
       });
 
       if (scrollState.reducedMotion) {
-        scrollState.engProgress = 0.85;
+        scrollState.engProgress = 0.25;
         return;
       }
 
@@ -91,6 +99,9 @@ export function EngineeringSection() {
           scrub: true,
           onUpdate: (self) => {
             scrollState.engProgress = self.progress;
+            const part: HardwarePart =
+              self.progress < 0.33 ? 'mics' : self.progress < 0.66 ? 'mcu' : 'band';
+            setUIEngPart(part);
           },
         });
       }
@@ -111,6 +122,8 @@ export function EngineeringSection() {
     { scope: sectionRef }
   );
 
+  const activePart = hovered ?? selected ?? scrollPart;
+
   return (
     <section
       ref={sectionRef}
@@ -118,28 +131,29 @@ export function EngineeringSection() {
       aria-labelledby="engineering-heading"
       className="relative z-10 border-t border-ink/10"
     >
-      {/* Part A: Exploded 3D Anatomy Interactive Stage */}
-      <div ref={explodeStageRef} className={`relative ${reduced ? 'py-24' : 'h-[240vh]'}`}>
+      {/* Part A: Macro Hardware Anatomy Stage */}
+      <div ref={explodeStageRef} className={`relative ${reduced ? 'py-24' : 'h-[280vh]'}`}>
         <div
           className={`${
             reduced ? 'relative' : 'sticky top-0 h-[100svh]'
-          } flex flex-col justify-end pb-6 pt-20 md:justify-center md:pb-8 md:pt-20`}
+          } flex flex-col justify-end pb-6 pt-16 md:justify-center md:pb-8 md:pt-20`}
         >
           <Frame>
-            <div className="max-w-[460px]">
+            <div className="max-w-[440px]">
               <div className="bg-gradient-to-b from-canvas/95 via-canvas/75 to-transparent pb-3 pt-1 md:bg-none md:p-0">
-                <SectionLabel className="mb-3">Engineering</SectionLabel>
+                <SectionLabel className="mb-2 md:mb-3">Engineering</SectionLabel>
                 <h2 id="engineering-heading" className={displayM}>
                   Three subsystems working as one.
                 </h2>
-                <p className="mt-2.5 text-[14px] leading-relaxed text-ink/65 md:text-[15px]">
-                  Select or hover a subsystem to focus its macro hardware view.
+                <p className="mt-2 text-[13.5px] leading-relaxed text-ink/65 md:mt-2.5 md:text-[15px]">
+                  Select or hover a subsystem to lock its macro hardware view.
                 </p>
               </div>
 
-              <div className="mt-4 divide-y divide-ink/10 border border-ink/15 bg-canvas">
+              <div className="mt-3 divide-y divide-ink/10 border border-ink/15 bg-canvas md:mt-4">
                 {SUBSYSTEMS.map((sub) => {
-                  const isActive = hovered === sub.id;
+                  const isPinned = selected === sub.id;
+                  const isActive = activePart === sub.id;
                   return (
                     <button
                       key={sub.id}
@@ -148,10 +162,17 @@ export function EngineeringSection() {
                       onMouseLeave={() => setHoveredPart(null)}
                       onFocus={() => setHoveredPart(sub.id)}
                       onBlur={() => setHoveredPart(null)}
-                      onClick={() => setHoveredPart(isActive ? null : sub.id)}
-                      aria-pressed={isActive}
-                      className={`block w-full p-4 text-left transition-colors duration-300 md:p-5 ${
-                        isActive ? 'bg-raised' : 'hover:bg-raised/60'
+                      onClick={() => {
+                        setUISection(4);
+                        setSelectedPart(isPinned ? null : sub.id);
+                      }}
+                      aria-pressed={isPinned}
+                      className={`block w-full border-l-2 p-4 text-left transition-colors duration-300 md:p-5 ${
+                        isPinned
+                          ? 'border-l-accent bg-raised'
+                          : isActive
+                            ? 'border-l-ink/40 bg-raised'
+                            : 'border-l-transparent hover:bg-raised/60'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -163,11 +184,11 @@ export function EngineeringSection() {
                           {sub.num}
                         </span>
                         <span className="flex items-center gap-2">
-                          <HudLabel>{sub.role}</HudLabel>
+                          <HudLabel>{isPinned ? `${sub.role} · locked` : sub.role}</HudLabel>
                           <LiveDot active={isActive} />
                         </span>
                       </div>
-                      <h3 className="mt-1.5 font-display text-[17px] font-medium tracking-[-0.02em] text-pure md:text-[18px]">
+                      <h3 className="mt-1.5 font-display text-[16.5px] font-medium tracking-[-0.02em] text-pure md:text-[18px]">
                         {sub.title}
                       </h3>
                       <p className="mt-1.5 hidden text-[13.5px] leading-relaxed text-ink/65 md:block">

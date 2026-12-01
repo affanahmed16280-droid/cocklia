@@ -4,9 +4,12 @@ export type AlertDirection = 'right' | 'back' | 'left' | 'front';
 export interface ScrollState {
   progress: number;
   section: number;
+  heroProgress: number;
   hiwProgress: number;
   engProgress: number;
+  missionProgress: number;
   hoveredPart: HardwarePart;
+  selectedPart: HardwarePart;
   alertDirection: AlertDirection;
   reducedMotion: boolean;
 }
@@ -14,8 +17,10 @@ export interface ScrollState {
 export interface UIState {
   section: number;
   hiwStep: number;
+  engPart: HardwarePart;
   alertDirection: AlertDirection;
   hoveredPart: HardwarePart;
+  selectedPart: HardwarePart;
   loadingProgress: number;
   isLoaded: boolean;
   scrollProgress: number;
@@ -28,9 +33,12 @@ export interface UIState {
 export const scrollState: ScrollState = {
   progress: 0,
   section: 0,
+  heroProgress: 0,
   hiwProgress: 0,
   engProgress: 0,
+  missionProgress: 0,
   hoveredPart: null,
+  selectedPart: null,
   alertDirection: 'right',
   reducedMotion: false,
 };
@@ -38,8 +46,10 @@ export const scrollState: ScrollState = {
 const uiState: UIState = {
   section: 0,
   hiwStep: 0,
+  engPart: 'mics',
   alertDirection: 'right',
   hoveredPart: null,
+  selectedPart: null,
   loadingProgress: 0,
   isLoaded: false,
   scrollProgress: 0,
@@ -81,6 +91,13 @@ export function setUIHiwStep(step: number) {
   }
 }
 
+export function setUIEngPart(part: HardwarePart) {
+  if (uiState.engPart !== part) {
+    uiState.engPart = part;
+    emitUI();
+  }
+}
+
 export function setAlertDirection(dir: AlertDirection) {
   scrollState.alertDirection = dir;
   if (uiState.alertDirection !== dir) {
@@ -93,6 +110,14 @@ export function setHoveredPart(part: HardwarePart) {
   scrollState.hoveredPart = part;
   if (uiState.hoveredPart !== part) {
     uiState.hoveredPart = part;
+    emitUI();
+  }
+}
+
+export function setSelectedPart(part: HardwarePart) {
+  scrollState.selectedPart = part;
+  if (uiState.selectedPart !== part) {
+    uiState.selectedPart = part;
     emitUI();
   }
 }

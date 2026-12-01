@@ -161,28 +161,28 @@ export function HowItWorksSection() {
       ref={containerRef}
       id="how-it-works"
       aria-labelledby="hiw-heading"
-      className={`relative z-10 border-t border-ink/10 ${reduced ? 'py-24' : 'h-[380vh]'}`}
+      className={`relative z-10 border-t border-ink/10 ${reduced ? 'py-24' : 'h-[440vh]'}`}
     >
       <div
         className={`${
           reduced ? 'relative' : 'sticky top-0 h-[100svh]'
-        } flex flex-col justify-between overflow-hidden pb-5 pt-20 md:justify-center md:pb-10 md:pt-20`}
+        } flex flex-col justify-between overflow-hidden pb-5 pt-16 md:justify-center md:pb-10 md:pt-20`}
       >
         <Frame className="pt-0">
-          <div className="max-w-[460px] bg-gradient-to-b from-canvas/90 via-canvas/70 to-transparent pb-3 pt-1 md:bg-none md:p-0">
-            <SectionLabel className="mb-2 md:mb-4">How it works</SectionLabel>
+          <div className="max-w-[430px] pb-2 pt-1 md:p-0">
+            <SectionLabel className="mb-1.5 md:mb-4">How it works</SectionLabel>
             <h2
               id="hiw-heading"
-              className="font-display text-[clamp(1.45rem,3.2vw,2.9rem)] font-medium leading-[1.06] tracking-display text-pure"
+              className="font-display text-[clamp(1.32rem,3vw,2.75rem)] font-medium leading-[1.08] tracking-display text-pure"
             >
               Sound to safety in under a second.
             </h2>
           </div>
         </Frame>
 
-        {/* Desktop: Left vertical step rail keeping the right ~58% open for the hardware film */}
-        <Frame className="hidden md:mt-7 md:block">
-          <div className="max-w-[460px] border border-ink/15 bg-canvas">
+        {/* Desktop: Left vertical step rail keeping right ~58% open for the hardware film */}
+        <Frame className="hidden md:mt-6 md:block">
+          <div className="max-w-[430px] border border-ink/15 bg-canvas">
             <ol className="divide-y divide-ink/10" aria-label="Four detection steps">
               {steps.map((step, idx) => {
                 const isActive = reduced || activeStep === idx;
@@ -191,7 +191,7 @@ export function HowItWorksSection() {
                     <button
                       type="button"
                       onClick={() => jumpToStep(idx)}
-                      className={`w-full px-5 py-4 text-left transition-colors duration-300 ${
+                      className={`w-full px-5 py-3.5 text-left transition-colors duration-300 ${
                         isActive ? 'bg-raised' : 'hover:bg-raised/60'
                       }`}
                     >
@@ -205,7 +205,7 @@ export function HowItWorksSection() {
                             {step.num}
                           </span>
                           <span
-                            className={`font-display text-[17px] font-medium tracking-[-0.02em] ${
+                            className={`font-display text-[16.5px] font-medium tracking-[-0.02em] ${
                               isActive ? 'text-pure' : 'text-ink/60'
                             }`}
                           >
@@ -222,7 +222,7 @@ export function HowItWorksSection() {
                       </div>
 
                       {isActive && (
-                        <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink/70">
+                        <p className="mt-2 text-[13.5px] leading-relaxed text-ink/70">
                           {step.desc}
                         </p>
                       )}
@@ -275,16 +275,16 @@ export function HowItWorksSection() {
         {/* Mobile (<768px): Compact bottom active card leaving upper half clear for hardware */}
         <div className="mx-auto mt-auto w-full max-w-[540px] px-5 md:hidden">
           <div className="border border-ink/15 bg-canvas p-4">
-            <div className="mb-2 flex items-baseline justify-between gap-3">
+            <div className="mb-2 flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-baseline gap-2">
                 <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-accent tabular-nums">
                   {current.num} / 04
                 </span>
-                <span className="truncate font-display text-[15.5px] font-medium tracking-[-0.02em] text-pure">
+                <span className="font-display text-[15px] font-medium leading-snug tracking-[-0.02em] text-pure">
                   {current.title}
                 </span>
               </div>
-              <span className="shrink-0 whitespace-nowrap font-mono text-[10.5px] text-accent tabular-nums">
+              <span className="shrink-0 whitespace-nowrap pt-0.5 font-mono text-[10.5px] text-accent tabular-nums">
                 {current.metric}
               </span>
             </div>

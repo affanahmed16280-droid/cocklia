@@ -46,7 +46,20 @@ export function MissionSection() {
         onEnterBack: () => setUISection(6),
       });
 
-      if (scrollState.reducedMotion) return;
+      if (scrollState.reducedMotion) {
+        scrollState.missionProgress = 1;
+        return;
+      }
+
+      ScrollTrigger.create({
+        trigger: sectionRef.current,
+        start: 'top bottom',
+        end: 'bottom bottom',
+        scrub: true,
+        onUpdate: (self) => {
+          scrollState.missionProgress = self.progress;
+        },
+      });
 
       gsap.from('.mis-line', {
         yPercent: 105,

@@ -11,53 +11,80 @@ import {
 } from '@/lib/scrollStore';
 
 const PRIORITY_ANCHORS = [
-  1, 15, 25, 38, 60, 88, 118, 145, 165, 181, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18,
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+  30, 38, 60, 88, 118, 149, 181,
 ];
 
 function computeTargetNorm(): number {
-  const { section, hiwProgress, engProgress, hoveredPart, progress, reducedMotion } = scrollState;
+  const {
+    section,
+    heroProgress,
+    hiwProgress,
+    engProgress,
+    missionProgress,
+    hoveredPart,
+    selectedPart,
+    reducedMotion,
+  } = scrollState;
 
   if (reducedMotion) {
     const ui = getUIState();
     if (section === 0) return FRAME_LANDMARKS.heroStart;
-    if (section === 1) return FRAME_LANDMARKS.problemRest;
+    if (section === 1) return FRAME_LANDMARKS.hiwStart;
     if (section === 2) {
       const stepTargets = [0.16, 0.33, 0.65, 0.96];
       return stepTargets[ui.hiwStep] ?? 0.33;
     }
-    if (section === 3) return 0.94;
+    if (section === 3) return FRAME_LANDMARKS.engScrollStart;
     if (section === 4) {
-      if (hoveredPart === 'mics') return FRAME_LANDMARKS.engMics;
-      if (hoveredPart === 'mcu') return FRAME_LANDMARKS.engMcu;
-      if (hoveredPart === 'band') return FRAME_LANDMARKS.engBand;
+      const focusPart = hoveredPart ?? selectedPart ?? ui.engPart;
+      if (focusPart === 'mics') return FRAME_LANDMARKS.engMics;
+      if (focusPart === 'mcu') return FRAME_LANDMARKS.engMcu;
+      if (focusPart === 'band') return FRAME_LANDMARKS.engBand;
       return FRAME_LANDMARKS.engMics;
     }
-    if (section === 5) return 0.85;
-    return FRAME_LANDMARKS.missionRest;
+    if (section === 5) return FRAME_LANDMARKS.missionStart;
+    return FRAME_LANDMARKS.missionEnd;
   }
 
   if (section === 0) {
-    return FRAME_LANDMARKS.heroStart + Math.min(1, progress * 6) * 0.06;
+    return (
+      FRAME_LANDMARKS.heroStart +
+      heroProgress * (FRAME_LANDMARKS.heroEnd - FRAME_LANDMARKS.heroStart)
+    );
   }
   if (section === 1) {
-    return FRAME_LANDMARKS.problemRest;
+    // Quietly reset behind opaque Problem section so How It Works opens cleanly at frame 1
+    return FRAME_LANDMARKS.hiwStart;
   }
   if (section === 2) {
-    return FRAME_LANDMARKS.hiwStart + hiwProgress * (FRAME_LANDMARKS.hiwEnd - FRAME_LANDMARKS.hiwStart);
+    return (
+      FRAME_LANDMARKS.hiwStart +
+      hiwProgress * (FRAME_LANDMARKS.hiwEnd - FRAME_LANDMARKS.hiwStart)
+    );
   }
   if (section === 3) {
-    return 0.94;
+    // Pre-position behind opaque Research section so Engineering opens smoothly on macro cap
+    return FRAME_LANDMARKS.engScrollStart;
   }
   if (section === 4) {
-    if (hoveredPart === 'mics') return FRAME_LANDMARKS.engMics;
-    if (hoveredPart === 'mcu') return FRAME_LANDMARKS.engMcu;
-    if (hoveredPart === 'band') return FRAME_LANDMARKS.engBand;
-    return 0.21 + engProgress * 0.46;
+    const focusPart = hoveredPart ?? selectedPart;
+    if (focusPart === 'mics') return FRAME_LANDMARKS.engMics;
+    if (focusPart === 'mcu') return FRAME_LANDMARKS.engMcu;
+    if (focusPart === 'band') return FRAME_LANDMARKS.engBand;
+    return (
+      FRAME_LANDMARKS.engScrollStart +
+      engProgress * (FRAME_LANDMARKS.engScrollEnd - FRAME_LANDMARKS.engScrollStart)
+    );
   }
   if (section === 5) {
-    return 0.85;
+    // Pre-position behind opaque Roadmap section for Mission's closing crane shot
+    return FRAME_LANDMARKS.missionStart;
   }
-  return FRAME_LANDMARKS.missionRest;
+  return (
+    FRAME_LANDMARKS.missionStart +
+    missionProgress * (FRAME_LANDMARKS.missionEnd - FRAME_LANDMARKS.missionStart)
+  );
 }
 
 export function ScrollVideoCanvas() {
@@ -125,11 +152,11 @@ export function ScrollVideoCanvas() {
       let dy: number;
 
       if (isMobile) {
-        // Fit the right-weighted hardware cluster (around 67% X) cleanly in the upper half of mobile
-        drawW = Math.max(viewW * 1.46, 520);
+        // Position the hardware cleanly below compact top section titles on mobile
+        drawW = Math.max(viewW * 1.38, 500);
         drawH = drawW / imgAspect;
         dx = viewW * 0.5 - drawW * 0.67;
-        dy = Math.max(58, viewH * 0.08);
+        dy = Math.max(114, viewH * 0.145);
       } else if (viewAspect >= imgAspect) {
         drawW = viewW;
         drawH = drawW / imgAspect;
@@ -138,7 +165,6 @@ export function ScrollVideoCanvas() {
       } else {
         drawH = viewH;
         drawW = drawH * imgAspect;
-        // Bias right-weighted framing on narrower desktop windows so the hardware stays clear of left copy
         const anchorX = viewAspect < 1.35 ? 0.64 : 0.52;
         dx = viewW * anchorX - drawW * anchorX;
         dy = 0;
@@ -188,7 +214,7 @@ export function ScrollVideoCanvas() {
         if (!prioritySet.has(i)) remaining.push(i);
       }
 
-      const BATCH_SIZE = 8;
+      const BATCH_SIZE = 10;
       for (let i = 0; i < remaining.length; i += BATCH_SIZE) {
         if (disposed) return;
         const batch = remaining.slice(i, i + BATCH_SIZE);
@@ -203,7 +229,6 @@ export function ScrollVideoCanvas() {
       let completed = 0;
       const total = uniquePriority.length;
 
-      // Load frame 1 first for instant first paint
       await loadSingleFrame(1);
       completed++;
       setLoadingProgress(35 + Math.round((completed / total) * 65));
@@ -231,7 +256,6 @@ export function ScrollVideoCanvas() {
     window.addEventListener('resize', resize, { passive: true });
     void preloadPriority();
 
-    // Failsafe guarantee so LoadingCurtain never waits longer than 1.6s
     const failsafe = window.setTimeout(() => {
       if (!disposed) {
         setLoadingProgress(100);
@@ -251,7 +275,7 @@ export function ScrollVideoCanvas() {
         if (Math.abs(diff) < 0.00035) {
           currentNorm = targetNorm;
         } else {
-          currentNorm += diff * (1 - Math.exp(-9.0 * dt));
+          currentNorm += diff * (1 - Math.exp(-10.5 * dt));
         }
       }
 
@@ -299,7 +323,7 @@ export function ScrollVideoCanvas() {
         aria-hidden="true"
         style={{
           background:
-            'linear-gradient(180deg, rgba(11,12,14,0.65) 0%, rgba(11,12,14,0) 14%, rgba(11,12,14,0) 42%, rgba(11,12,14,0.92) 55%, rgba(11,12,14,1) 100%)',
+            'linear-gradient(180deg, rgba(11,12,14,0.85) 0%, rgba(11,12,14,0) 17%, rgba(11,12,14,0) 48%, rgba(11,12,14,0.94) 60%, rgba(11,12,14,1) 100%)',
         }}
       />
     </>
