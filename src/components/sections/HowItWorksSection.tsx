@@ -84,11 +84,19 @@ function MiniDirectionDial({ direction }: { direction: AlertDirection }) {
       aria-hidden="true"
       className="shrink-0"
     >
-      <circle cx="14" cy="14" r="12" stroke="rgba(245,244,240,0.16)" strokeWidth="1" />
+      <circle
+        cx="14"
+        cy="14"
+        r="12"
+        stroke="#2FB380"
+        strokeOpacity="0.45"
+        strokeWidth="1"
+        className="animate-[wave-pulse_1.8s_ease-in-out_infinite]"
+      />
       <circle cx="14" cy="14" r="6" stroke="rgba(245,244,240,0.08)" strokeWidth="1" />
-      <path d={SECTOR_PATHS[direction]} fill="rgba(47,179,128,0.22)" />
+      <path d={SECTOR_PATHS[direction]} fill="rgba(47,179,128,0.28)" />
       <circle cx="14" cy="14" r="1.5" fill="#F5F4F0" />
-      <circle cx={pulse.cx} cy={pulse.cy} r="2" fill="#2FB380" />
+      <circle cx={pulse.cx} cy={pulse.cy} r="2.2" fill="#2FB380" />
     </svg>
   );
 }
@@ -145,6 +153,32 @@ export function HowItWorksSection() {
           }
         },
       });
+
+      gsap.to('.hiw-progress-bar', {
+        scaleY: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.hiw-grid',
+          start: 'top 35%',
+          end: 'bottom 65%',
+          scrub: 0.35,
+        },
+      });
+
+      gsap.fromTo(
+        '.hiw-video-frame',
+        { scale: 1.05 },
+        {
+          scale: 1.0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.hiw-grid',
+            start: 'top 75%',
+            end: 'bottom 40%',
+            scrub: 0.45,
+          },
+        }
+      );
     },
     { scope: sectionRef }
   );
@@ -220,62 +254,66 @@ export function HowItWorksSection() {
         <div className="hiw-grid mt-12 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left: 4 Step Cards + Interactive Direction Simulator */}
           <div className="hiw-reveal order-2 space-y-6 lg:order-1 lg:col-span-5">
-            <ol
-              className="divide-y divide-ink/10 border border-ink/15 bg-canvas"
-              aria-label="Four detection steps"
-            >
-              {steps.map((step, idx) => {
-                const isActive = activeStep === idx;
-                return (
-                  <li key={step.num}>
-                    <button
-                      type="button"
-                      onClick={() => setUIHiwStep(idx)}
-                      aria-current={isActive ? 'step' : undefined}
-                      className={`w-full px-5 py-4 text-left transition-colors duration-300 ${
-                        isActive ? 'bg-raised' : 'hover:bg-raised/60'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-baseline gap-3">
+            <div className="relative border border-ink/15 bg-canvas">
+              <div
+                aria-hidden="true"
+                className="hiw-progress-bar pointer-events-none absolute inset-y-0 left-0 z-10 w-[2px] origin-top bg-accent"
+                style={{ transform: 'scaleY(0)' }}
+              />
+              <ol className="divide-y divide-ink/10" aria-label="Four detection steps">
+                {steps.map((step, idx) => {
+                  const isActive = activeStep === idx;
+                  return (
+                    <li key={step.num}>
+                      <button
+                        type="button"
+                        onClick={() => setUIHiwStep(idx)}
+                        aria-current={isActive ? 'step' : undefined}
+                        className={`w-full px-5 py-4 text-left transition-colors duration-300 ${
+                          isActive ? 'bg-raised' : 'hover:bg-raised/60'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-baseline gap-3">
+                            <span
+                              className={`font-mono text-[11px] tabular-nums ${
+                                isActive ? 'text-accent' : 'text-ink/40'
+                              }`}
+                            >
+                              {step.num}
+                            </span>
+                            <div>
+                              <span
+                                className={`block font-display text-[17px] font-medium tracking-[-0.02em] ${
+                                  isActive ? 'text-pure' : 'text-ink/65'
+                                }`}
+                              >
+                                {step.title}
+                              </span>
+                              <span className="mt-0.5 block text-[12px] text-ink/45">
+                                {step.sublabel}
+                              </span>
+                            </div>
+                          </div>
+
                           <span
-                            className={`font-mono text-[11px] tabular-nums ${
+                            className={`shrink-0 font-mono text-[11px] tabular-nums ${
                               isActive ? 'text-accent' : 'text-ink/40'
                             }`}
                           >
-                            {step.num}
+                            {step.metric}
                           </span>
-                          <div>
-                            <span
-                              className={`block font-display text-[17px] font-medium tracking-[-0.02em] ${
-                                isActive ? 'text-pure' : 'text-ink/65'
-                              }`}
-                            >
-                              {step.title}
-                            </span>
-                            <span className="mt-0.5 block text-[12px] text-ink/45">
-                              {step.sublabel}
-                            </span>
-                          </div>
                         </div>
 
-                        <span
-                          className={`shrink-0 font-mono text-[11px] tabular-nums ${
-                            isActive ? 'text-accent' : 'text-ink/40'
-                          }`}
-                        >
-                          {step.metric}
-                        </span>
-                      </div>
-
-                      {isActive && (
-                        <p className={`mt-3 text-pretty ${bodyM}`}>{step.desc}</p>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
+                        {isActive && (
+                          <p className={`mt-3 text-pretty ${bodyM}`}>{step.desc}</p>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
 
             {/* Interactive Direction Simulator */}
             <div className="border border-ink/15 bg-raised p-5">
@@ -330,12 +368,16 @@ export function HowItWorksSection() {
                 </span>
               </div>
 
-              <CinemaVideo
-                src={currentVideo.src}
-                poster={currentVideo.poster}
-                alt={currentVideo.alt}
-                className="aspect-video w-full"
-              />
+              <div className="overflow-hidden">
+                <div className="hiw-video-frame will-change-transform">
+                  <CinemaVideo
+                    src={currentVideo.src}
+                    poster={currentVideo.poster}
+                    alt={currentVideo.alt}
+                    className="aspect-video w-full"
+                  />
+                </div>
+              </div>
 
               <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 px-5 py-3.5 text-[12.5px] text-ink/60">
                 <span>

@@ -9,20 +9,7 @@ export function LoadingCurtain() {
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReduced) {
-      setLoadingProgress(100);
-      setLoaded(true);
-      setPct(100);
-      setDone(true);
-      setHidden(true);
-      return;
-    }
-
-    let targetPct = 32;
+    let targetPct = 42;
     let fadeTimer = 0;
     let hideTimer = 0;
 
@@ -38,21 +25,21 @@ export function LoadingCurtain() {
         if (prev >= targetPct) {
           if (prev >= 100) {
             window.clearInterval(interval);
-            fadeTimer = window.setTimeout(() => setDone(true), 180);
-            hideTimer = window.setTimeout(() => setHidden(true), 820);
+            fadeTimer = window.setTimeout(() => setDone(true), 120);
+            hideTimer = window.setTimeout(() => setHidden(true), 680);
           }
           return prev;
         }
-        const step = Math.max(3, Math.ceil((targetPct - prev) * 0.38));
+        const step = Math.max(5, Math.ceil((targetPct - prev) * 0.45));
         return Math.min(100, prev + step);
       });
-    }, 28);
+    }, 24);
 
-    // Failsafe guarantee: never block first paint longer than 900ms
+    // Failsafe guarantee: never block first paint longer than 750ms
     const failsafe = window.setTimeout(() => {
       setLoadingProgress(100);
       setLoaded(true);
-    }, 900);
+    }, 750);
 
     return () => {
       unsub();

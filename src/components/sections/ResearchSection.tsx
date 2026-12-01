@@ -12,7 +12,7 @@ import {
   LiveDot,
   SectionLabel,
 } from '@/components/ui/primitives';
-import { scrollState, setUISection } from '@/lib/scrollStore';
+import { scrollState, setUISection, subscribeUI } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -212,15 +212,23 @@ export function ResearchSection() {
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    if (scrollState.reducedMotion) {
-      return () => {
-        triggerHornRef.current = null;
-        window.removeEventListener('resize', resize);
-      };
-    }
-
     let acc = 0;
     let prevTs = 0;
+    let inView = false;
+    let paused = scrollState.reducedMotion;
+
+    const syncLoop = () => {
+      const shouldRun = inView && !paused;
+      if (shouldRun && !running) {
+        running = true;
+        prevTs = 0;
+        raf = requestAnimationFrame(loop);
+      } else if (!shouldRun && running) {
+        running = false;
+        cancelAnimationFrame(raf);
+      }
+    };
+
     const loop = (ts: number) => {
       if (!running) return;
       acc += Math.min(80, ts - (prevTs || ts));
@@ -236,20 +244,21 @@ export function ResearchSection() {
 
     const obs = new IntersectionObserver(
       ([entry]) => {
-        running = entry.isIntersecting;
-        if (running) {
-          prevTs = 0;
-          raf = requestAnimationFrame(loop);
-        } else {
-          cancelAnimationFrame(raf);
-        }
+        inView = entry.isIntersecting;
+        syncLoop();
       },
       { threshold: 0.1 }
     );
     obs.observe(canvas);
 
+    const unsubUI = subscribeUI((ui) => {
+      paused = ui.motionPaused;
+      syncLoop();
+    });
+
     return () => {
       triggerHornRef.current = null;
+      unsubUI();
       obs.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);

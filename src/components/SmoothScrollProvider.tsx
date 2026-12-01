@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { scrollState } from '@/lib/scrollStore';
+import { scrollState, subscribeUI } from '@/lib/scrollStore';
 
 interface SmoothScrollContextValue {
   scrollTo: (target: string | number | HTMLElement, offset?: number) => void;
@@ -28,17 +28,8 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     gsap.registerPlugin(ScrollTrigger);
 
     let disposed = false;
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const isReduced = media.matches;
-    scrollState.reducedMotion = isReduced;
-    setReducedMotion(isReduced);
-
-    if (isReduced) {
-      document.documentElement.classList.add('reduced-motion');
-      return;
-    }
-
-    document.documentElement.classList.remove('reduced-motion');
+    scrollState.reducedMotion = false;
+    document.documentElement.classList.remove('motion-paused');
 
     // Single animation clock: Lenis autoRaf disabled, driven by gsap.ticker
     const lenis = new Lenis({
@@ -66,6 +57,17 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
+    const unsubUI = subscribeUI((ui) => {
+      setReducedMotion(ui.motionPaused);
+      scrollState.reducedMotion = ui.motionPaused;
+      document.documentElement.classList.toggle('motion-paused', ui.motionPaused);
+      if (ui.motionPaused) {
+        lenis.stop();
+      } else {
+        lenis.start();
+      }
+    });
+
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         if (!disposed) {
@@ -77,15 +79,9 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     const onResize = () => ScrollTrigger.refresh();
     window.addEventListener('resize', onResize, { passive: true });
 
-    const onMediaChange = (e: MediaQueryListEvent) => {
-      scrollState.reducedMotion = e.matches;
-      setReducedMotion(e.matches);
-    };
-    media.addEventListener('change', onMediaChange);
-
     return () => {
       disposed = true;
-      media.removeEventListener('change', onMediaChange);
+      unsubUI();
       window.removeEventListener('resize', onResize);
       globalTrigger.kill();
       gsap.ticker.remove(tick);

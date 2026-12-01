@@ -13,6 +13,7 @@ export interface UIState {
   loadingProgress: number;
   isLoaded: boolean;
   scrollProgress: number;
+  motionPaused: boolean;
 }
 
 export const scrollState: ScrollState = {
@@ -28,6 +29,7 @@ const uiState: UIState = {
   loadingProgress: 40,
   isLoaded: false,
   scrollProgress: 0,
+  motionPaused: false,
 };
 
 type Listener = (state: UIState) => void;
@@ -69,6 +71,14 @@ export function setUIHiwStep(step: number) {
 export function setAlertDirection(dir: AlertDirection) {
   if (uiState.alertDirection !== dir) {
     uiState.alertDirection = dir;
+    emitUI();
+  }
+}
+
+export function setMotionPaused(paused: boolean) {
+  scrollState.reducedMotion = paused;
+  if (uiState.motionPaused !== paused) {
+    uiState.motionPaused = paused;
     emitUI();
   }
 }

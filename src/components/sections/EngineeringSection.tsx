@@ -133,6 +133,36 @@ export function EngineeringSection() {
           }
         },
       });
+
+      gsap.fromTo(
+        '.eng-video-scale',
+        { scale: 1.07 },
+        {
+          scale: 1.0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.eng-gallery',
+            start: 'top 85%',
+            end: 'bottom 45%',
+            scrub: 0.4,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        '.eng-rev-bar',
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.eng-timeline',
+            start: 'top 85%',
+            end: 'top 45%',
+            scrub: 0.4,
+          },
+        }
+      );
     },
     { scope: sectionRef }
   );
@@ -257,12 +287,14 @@ export function EngineeringSection() {
           <div className="eng-gallery mt-14 grid grid-cols-1 gap-8 lg:grid-cols-2">
             <figure className="eng-card-reveal">
               <div className="overflow-hidden border border-ink/15 bg-raised">
-                <CinemaVideo
-                  src="/assets/video/mems-closeup.mp4"
-                  poster="/assets/video/mems-poster.webp"
-                  alt="Cochlea Cap fifth hardware revision: black cotton-twill cap with mounted INMP441 digital MEMS microphone modules and side TinyML enclosure."
-                  className="aspect-[16/10] w-full"
-                />
+                <div className="eng-video-scale origin-center will-change-transform">
+                  <CinemaVideo
+                    src="/assets/video/mems-closeup.mp4"
+                    poster="/assets/video/mems-poster.webp"
+                    alt="Cochlea Cap fifth hardware revision: black cotton-twill cap with mounted INMP441 digital MEMS microphone modules and side TinyML enclosure."
+                    className="aspect-[16/10] w-full"
+                  />
+                </div>
               </div>
               <figcaption className="mt-5 flex items-baseline justify-between gap-4 border-t border-ink/10 pt-4">
                 <div>
@@ -277,13 +309,15 @@ export function EngineeringSection() {
 
             <figure className="eng-card-reveal">
               <div className="overflow-hidden border border-ink/15 bg-raised">
-                <CinemaVideo
-                  src="/assets/video/wristband-closeup.mp4"
-                  poster="/assets/video/wristband-poster.webp"
-                  alt="Cochlea Cap haptic wristband: adjustable black strap with Cochlea Cap emblem and compact tactile controller pod."
-                  objectPosition="58% 55%"
-                  className="aspect-[16/10] w-full"
-                />
+                <div className="eng-video-scale origin-center will-change-transform">
+                  <CinemaVideo
+                    src="/assets/video/wristband-closeup.mp4"
+                    poster="/assets/video/wristband-poster.webp"
+                    alt="Cochlea Cap haptic wristband: adjustable black strap with Cochlea Cap emblem and compact tactile controller pod."
+                    objectPosition="58% 55%"
+                    className="aspect-[16/10] w-full"
+                  />
+                </div>
               </div>
               <figcaption className="mt-5 flex items-baseline justify-between gap-4 border-t border-ink/10 pt-4">
                 <div>
@@ -298,12 +332,18 @@ export function EngineeringSection() {
           </div>
 
           {/* 5-Iteration Timeline Rail */}
-          <div className="eng-card-reveal mt-16">
+          <div className="eng-card-reveal eng-timeline mt-16">
             <div className="flex items-baseline justify-between">
               <HudLabel>Hardware iterations</HudLabel>
               <HudLabel className="text-accent">Current · Rev 05</HudLabel>
             </div>
-            <ol className="mt-4 grid grid-cols-2 gap-y-5 sm:grid-cols-5">
+            <div className="relative mt-4">
+              <div
+                aria-hidden="true"
+                className="eng-rev-bar pointer-events-none absolute inset-x-0 top-0 h-[1.5px] origin-left bg-accent"
+                style={{ transform: 'scaleX(0)' }}
+              />
+              <ol className="grid grid-cols-2 gap-y-5 sm:grid-cols-5">
               {REVISIONS.map((item, idx) => {
                 const current = idx === REVISIONS.length - 1;
                 return (
@@ -330,7 +370,8 @@ export function EngineeringSection() {
                   </li>
                 );
               })}
-            </ol>
+              </ol>
+            </div>
           </div>
 
           {/* 4 Verified Track Record Metrics */}

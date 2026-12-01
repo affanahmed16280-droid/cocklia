@@ -63,6 +63,21 @@ export function ProblemSection() {
         },
       });
 
+      gsap.fromTo(
+        '.prob-contrast',
+        { y: 18 },
+        {
+          y: -14,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.prob-contrast',
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: 0.45,
+          },
+        }
+      );
+
       const counter70 = { val: 0 };
       gsap.to(counter70, {
         val: 70,
@@ -207,6 +222,8 @@ export function ProblemSection() {
                       stroke="#2FB380"
                       strokeWidth="1.8"
                       strokeLinecap="round"
+                      className="animate-[wave-pulse_2.4s_ease-in-out_infinite]"
+                      style={{ animationDelay: '0s' }}
                     />
                     <path
                       d="M 270 179 A 102 102 0 0 1 232 215"
@@ -215,6 +232,8 @@ export function ProblemSection() {
                       strokeWidth="1.3"
                       strokeOpacity="0.65"
                       strokeLinecap="round"
+                      className="animate-[wave-pulse_2.4s_ease-in-out_infinite]"
+                      style={{ animationDelay: '0.35s' }}
                     />
                     <path
                       d="M 284 186 A 118 118 0 0 1 240 228"
@@ -223,6 +242,8 @@ export function ProblemSection() {
                       strokeWidth="1"
                       strokeOpacity="0.35"
                       strokeLinecap="round"
+                      className="animate-[wave-pulse_2.4s_ease-in-out_infinite]"
+                      style={{ animationDelay: '0.7s' }}
                     />
 
                     {/* Person center marker */}

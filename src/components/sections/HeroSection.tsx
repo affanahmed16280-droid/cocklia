@@ -72,6 +72,32 @@ export function HeroSection() {
         ease: 'power3.out',
         delay: 0.34,
       });
+
+      gsap.to('.hero-video-wrap', {
+        scale: 1.1,
+        yPercent: 12,
+        ease: 'none',
+        immediateRender: false,
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.5,
+        },
+      });
+
+      gsap.to('.hero-copy', {
+        y: -40,
+        opacity: 0.25,
+        ease: 'none',
+        immediateRender: false,
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.5,
+        },
+      });
     },
     { scope: sectionRef }
   );
@@ -85,15 +111,17 @@ export function HeroSection() {
     >
       {/* Desktop: Full-viewport studio product film behind dark directional readability scrims */}
       <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden="true">
-        <CinemaVideo
-          src="/assets/video/hero-studio.mp4"
-          poster="/assets/video/hero-poster.webp"
-          alt="Cochlea Cap with INMP441 MEMS microphone array and companion haptic wristband in dark studio"
-          objectPosition="66% 52%"
-          priority
-          onReady={() => setLoaded(true)}
-          className="h-full w-full"
-        />
+        <div className="hero-video-wrap h-full w-full origin-center will-change-transform">
+          <CinemaVideo
+            src="/assets/video/hero-studio.mp4"
+            poster="/assets/video/hero-poster.webp"
+            alt="Cochlea Cap with INMP441 MEMS microphone array and companion haptic wristband in dark studio"
+            objectPosition="66% 52%"
+            priority
+            onReady={() => setLoaded(true)}
+            className="h-full w-full"
+          />
+        </div>
         <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/75 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-canvas via-canvas/70 to-transparent" />
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-canvas/85 to-transparent" />
@@ -117,7 +145,7 @@ export function HeroSection() {
         {/* Desktop spacer centers editorial block cleanly beside hardware */}
         <div className="hidden md:block" aria-hidden="true" />
 
-        <div className="max-w-[540px] lg:max-w-[580px]">
+        <div className="hero-copy max-w-[540px] lg:max-w-[580px] will-change-transform">
           <SectionLabel className="hero-fade mb-4 md:mb-5">
             Directional haptic awareness
           </SectionLabel>
@@ -166,18 +194,32 @@ export function HeroSection() {
           </div>
         </div>
 
-        <dl className="hero-fade mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-ink/10 pt-5 sm:grid-cols-4 md:mt-12 lg:max-w-[780px]">
-          {SPECS.map((s) => (
-            <div key={s.label}>
-              <dt>
-                <HudLabel>{s.label}</HudLabel>
-              </dt>
-              <dd className="mt-1.5 font-display text-[20px] font-medium tracking-[-0.03em] text-pure tabular-nums md:text-[22px]">
-                {s.value}
-              </dd>
+        <div className="hero-fade mt-10 flex items-end justify-between gap-8 border-t border-ink/10 pt-5 md:mt-12">
+          <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:max-w-[780px]">
+            {SPECS.map((s) => (
+              <div key={s.label}>
+                <dt>
+                  <HudLabel>{s.label}</HudLabel>
+                </dt>
+                <dd className="mt-1.5 font-display text-[20px] font-medium tracking-[-0.03em] text-pure tabular-nums md:text-[22px]">
+                  {s.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <div
+            className="pointer-events-none hidden shrink-0 items-center gap-3 md:flex"
+            aria-hidden="true"
+          >
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/45">
+              Scroll
+            </span>
+            <div className="relative h-8 w-px overflow-hidden bg-ink/15">
+              <div className="absolute inset-0 bg-accent animate-[scroll-cue_2.2s_ease-in-out_infinite]" />
             </div>
-          ))}
-        </dl>
+          </div>
+        </div>
       </Frame>
     </section>
   );

@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { LiveDot } from '@/components/ui/primitives';
 import { useSmoothScroll } from './SmoothScrollProvider';
-import { scrollState, subscribeUI } from '@/lib/scrollStore';
+import { scrollState, setMotionPaused, subscribeUI } from '@/lib/scrollStore';
 
 const SECTIONS = [
   { id: '#hero', num: '01', label: 'Overview', nav: false },
@@ -19,12 +20,14 @@ export function QuietHud() {
   const { scrollTo } = useSmoothScroll();
   const railRef = useRef<HTMLDivElement>(null);
   const [activeSection, setActiveSection] = useState(0);
+  const [motionPaused, setPausedState] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const unsub = subscribeUI((ui) => {
       setActiveSection(ui.section);
+      setPausedState(ui.motionPaused);
     });
 
     const onScroll = () => {
@@ -75,11 +78,11 @@ export function QuietHud() {
           scrolled || menuOpen ? 'border-ink/10 bg-canvas' : 'border-transparent bg-transparent'
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-frame items-center justify-between px-5 sm:px-8 lg:px-14">
+        <div className="mx-auto flex h-16 max-w-frame items-center justify-between gap-4 px-5 sm:px-8 lg:px-14">
           <a
             href="#hero"
             onClick={(e) => handleLink(e, '#hero')}
-            className="flex items-center gap-3"
+            className="flex shrink-0 items-center gap-3 whitespace-nowrap"
             aria-label="Cochlea Cap — back to top"
           >
             <img
@@ -94,7 +97,7 @@ export function QuietHud() {
             </span>
           </a>
 
-          <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary navigation">
+          <nav className="hidden items-center gap-6 xl:gap-7 lg:flex" aria-label="Primary navigation">
             {SECTIONS.filter((s) => s.nav).map((s) => {
               const sectionIdx = SECTIONS.findIndex((item) => item.id === s.id);
               const isActive = activeSection === sectionIdx;
@@ -104,7 +107,7 @@ export function QuietHud() {
                   href={s.id}
                   onClick={(e) => handleLink(e, s.id)}
                   aria-current={isActive ? 'true' : undefined}
-                  className={`text-[13px] font-medium tracking-[-0.01em] transition-colors duration-300 ${
+                  className={`whitespace-nowrap text-[13px] font-medium tracking-[-0.01em] transition-colors duration-300 ${
                     isActive ? 'text-pure' : 'text-ink/55 hover:text-pure'
                   }`}
                 >
@@ -114,10 +117,21 @@ export function QuietHud() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMotionPaused(!motionPaused)}
+              aria-pressed={motionPaused}
+              aria-label={motionPaused ? 'Resume motion and videos' : 'Pause motion and videos'}
+              className="hidden h-9 items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 px-3 text-[12px] font-medium tracking-[-0.01em] text-ink/75 transition-colors duration-300 hover:border-ink/40 hover:text-pure sm:inline-flex"
+            >
+              <LiveDot active={!motionPaused} />
+              <span>{motionPaused ? 'Paused' : 'Motion'}</span>
+            </button>
+
             <a
               href="/login.html"
-              className="hidden h-9 items-center rounded-full border border-ink/15 px-4 text-[12.5px] font-medium tracking-[-0.01em] text-ink/85 transition-colors duration-300 hover:border-accent/60 hover:text-pure sm:inline-flex"
+              className="hidden h-9 items-center whitespace-nowrap rounded-full border border-ink/15 px-4 text-[12.5px] font-medium tracking-[-0.01em] text-ink/85 transition-colors duration-300 hover:border-accent/60 hover:text-pure sm:inline-flex"
             >
               Access Dashboard
             </a>
@@ -168,7 +182,19 @@ export function QuietHud() {
             ))}
           </nav>
 
-          <div className="mt-6">
+          <div className="mt-6 flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => setMotionPaused(!motionPaused)}
+              aria-pressed={motionPaused}
+              className="flex h-11 w-full items-center justify-between rounded-full border border-ink/15 px-5 text-[13px] font-medium text-ink/85"
+            >
+              <span>{motionPaused ? 'Motion & video paused' : 'Motion & video active'}</span>
+              <span className="flex items-center gap-2 font-mono text-[11px] text-ink/70">
+                <LiveDot active={!motionPaused} />
+                {motionPaused ? 'Resume' : 'Pause'}
+              </span>
+            </button>
             <a
               href="/login.html"
               className="flex h-12 w-full items-center justify-center rounded-full bg-pure text-[13px] font-medium text-canvas"

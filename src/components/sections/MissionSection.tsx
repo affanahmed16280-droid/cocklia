@@ -62,6 +62,21 @@ export function MissionSection() {
           once: true,
         },
       });
+
+      gsap.fromTo(
+        '.mis-video-wrap',
+        { scale: 1.09 },
+        {
+          scale: 1.0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top bottom',
+            end: 'bottom bottom',
+            scrub: 0.5,
+          },
+        }
+      );
     },
     { scope: sectionRef }
   );
@@ -75,13 +90,15 @@ export function MissionSection() {
     >
       {/* Desktop full-bleed studio overview film behind dark directional gradient */}
       <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden="true">
-        <CinemaVideo
-          src="/assets/video/overview-system.mp4"
-          poster="/assets/video/overview-poster.webp"
-          alt="Cochlea Cap and haptic wristband system resting in matte charcoal studio lighting"
-          objectPosition="68% 54%"
-          className="h-full w-full"
-        />
+        <div className="mis-video-wrap h-full w-full origin-center will-change-transform">
+          <CinemaVideo
+            src="/assets/video/overview-system.mp4"
+            poster="/assets/video/overview-poster.webp"
+            alt="Cochlea Cap and haptic wristband system resting in matte charcoal studio lighting"
+            objectPosition="68% 54%"
+            className="h-full w-full"
+          />
+        </div>
         <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/80 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-canvas via-canvas/75 to-transparent" />
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-canvas/85 to-transparent" />
