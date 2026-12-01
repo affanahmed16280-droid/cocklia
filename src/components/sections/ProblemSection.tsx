@@ -204,14 +204,14 @@ export function ProblemSection() {
                     <path
                       d="M 256 172 A 86 86 0 0 1 224 202"
                       fill="none"
-                      stroke="#28C8B8"
+                      stroke="#2FB380"
                       strokeWidth="1.8"
                       strokeLinecap="round"
                     />
                     <path
                       d="M 270 179 A 102 102 0 0 1 232 215"
                       fill="none"
-                      stroke="#28C8B8"
+                      stroke="#2FB380"
                       strokeWidth="1.3"
                       strokeOpacity="0.65"
                       strokeLinecap="round"
@@ -219,7 +219,7 @@ export function ProblemSection() {
                     <path
                       d="M 284 186 A 118 118 0 0 1 240 228"
                       fill="none"
-                      stroke="#28C8B8"
+                      stroke="#2FB380"
                       strokeWidth="1"
                       strokeOpacity="0.35"
                       strokeLinecap="round"
@@ -360,22 +360,6 @@ export function ProblemSection() {
               safety unresolved for millions.
             </p>
           </article>
-        </div>
-
-        {/* Philosophy Bridge */}
-        <div className="mt-14 grid grid-cols-1 gap-8 border-t border-ink/10 pt-12 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-6">
-            <SectionLabel className="mb-3">Our approach</SectionLabel>
-            <h3 className="font-display text-[clamp(1.65rem,3vw,2.65rem)] font-medium leading-[1.08] tracking-display text-pure">
-              Cochlea Cap does not try to restore hearing.
-            </h3>
-          </div>
-          <div className="lg:col-span-6">
-            <p className={`max-w-[50ch] ${bodyL}`}>
-              It extends the strengths deaf people already have — delivering clear directional
-              awareness through the sense of touch.
-            </p>
-          </div>
         </div>
       </Frame>
     </section>

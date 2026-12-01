@@ -4,7 +4,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { Frame, HudLabel, LiveDot, SectionLabel } from '@/components/ui/primitives';
+import { CinemaVideo } from '@/components/CinemaVideo';
+import {
+  bodyL,
+  bodyM,
+  displayL,
+  Frame,
+  HudLabel,
+  LiveDot,
+  SectionLabel,
+} from '@/components/ui/primitives';
 import {
   AlertDirection,
   scrollState,
@@ -13,7 +22,6 @@ import {
   setUISection,
   subscribeUI,
 } from '@/lib/scrollStore';
-import { useSmoothScroll } from '@/components/SmoothScrollProvider';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -38,6 +46,33 @@ const PULSE_DOTS: Record<AlertDirection, { cx: number; cy: number }> = {
   left: { cx: 3.5, cy: 14 },
 };
 
+const STEP_VIDEOS = [
+  {
+    src: '/assets/video/mems-closeup.mp4',
+    poster: '/assets/video/mems-poster.webp',
+    alt: 'Close-up of INMP441 MEMS microphone PCB mounted cleanly on Cochlea Cap fabric',
+    badge: 'INMP441 MEMS · 95 dB capture',
+  },
+  {
+    src: '/assets/video/mems-closeup.mp4',
+    poster: '/assets/video/mems-poster.webp',
+    alt: 'Braided interconnect feeding the temple-mounted TinyML compute enclosure',
+    badge: 'On-device TinyML · TDOA localization',
+  },
+  {
+    src: '/assets/video/wristband-closeup.mp4',
+    poster: '/assets/video/wristband-poster.webp',
+    alt: 'Close-up of the companion Cochlea Cap haptic wristband vibrating on alert',
+    badge: 'Wristband · Directional touch alert',
+  },
+  {
+    src: '/assets/video/overview-system.mp4',
+    poster: '/assets/video/overview-poster.webp',
+    alt: 'Complete Cochlea Cap and haptic wristband system working together',
+    badge: 'Full 360° system · <1s response',
+  },
+];
+
 function MiniDirectionDial({ direction }: { direction: AlertDirection }) {
   const pulse = PULSE_DOTS[direction];
   return (
@@ -51,22 +86,20 @@ function MiniDirectionDial({ direction }: { direction: AlertDirection }) {
     >
       <circle cx="14" cy="14" r="12" stroke="rgba(245,244,240,0.16)" strokeWidth="1" />
       <circle cx="14" cy="14" r="6" stroke="rgba(245,244,240,0.08)" strokeWidth="1" />
-      <path d={SECTOR_PATHS[direction]} fill="rgba(40,200,184,0.22)" />
+      <path d={SECTOR_PATHS[direction]} fill="rgba(47,179,128,0.22)" />
       <circle cx="14" cy="14" r="1.5" fill="#F5F4F0" />
-      <circle cx={pulse.cx} cy={pulse.cy} r="2" fill="#28C8B8" />
+      <circle cx={pulse.cx} cy={pulse.cy} r="2" fill="#2FB380" />
     </svg>
   );
 }
 
 export function HowItWorksSection() {
-  const containerRef = useRef<HTMLElement>(null);
-  const { scrollTo } = useSmoothScroll();
+  const sectionRef = useRef<HTMLElement>(null);
+  const lastScrollBucketRef = useRef(-1);
   const [activeStep, setActiveStep] = useState(0);
   const [direction, setDirection] = useState<AlertDirection>('right');
-  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    setReduced(scrollState.reducedMotion);
     return subscribeUI((ui) => {
       setActiveStep(ui.hiwStep);
       setDirection(ui.alertDirection);
@@ -75,35 +108,45 @@ export function HowItWorksSection() {
 
   useGSAP(
     () => {
-      if (!containerRef.current) return;
+      if (!sectionRef.current) return;
 
       ScrollTrigger.create({
-        trigger: containerRef.current,
+        trigger: sectionRef.current,
         start: 'top center',
         end: 'bottom center',
         onEnter: () => setUISection(2),
         onEnterBack: () => setUISection(2),
       });
 
-      if (scrollState.reducedMotion) {
-        scrollState.hiwProgress = 0.6;
-        setUIHiwStep(2);
-        return;
-      }
+      if (scrollState.reducedMotion) return;
+
+      gsap.from('.hiw-reveal', {
+        y: 24,
+        opacity: 0,
+        duration: 0.8,
+        stagger: 0.08,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top 78%',
+          once: true,
+        },
+      });
 
       ScrollTrigger.create({
-        trigger: containerRef.current,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: true,
+        trigger: '.hiw-grid',
+        start: 'top 35%',
+        end: 'bottom 65%',
         onUpdate: (self) => {
-          scrollState.hiwProgress = self.progress;
-          const idx = Math.min(3, Math.floor(self.progress * 4));
-          setUIHiwStep(idx);
+          const bucket = Math.min(3, Math.floor(self.progress * 4));
+          if (bucket !== lastScrollBucketRef.current) {
+            lastScrollBucketRef.current = bucket;
+            setUIHiwStep(bucket);
+          }
         },
       });
     },
-    { scope: containerRef }
+    { scope: sectionRef }
   );
 
   const dirLabel = DIRECTIONS.find((d) => d.id === direction)?.label ?? 'Right';
@@ -112,91 +155,89 @@ export function HowItWorksSection() {
     {
       num: '01',
       title: 'Sound Detected',
-      metric: 'INMP441 · 95 dB',
+      sublabel: 'INMP441 MEMS microphones',
+      metric: '95 dB trigger',
       status: '95 dB threshold crossed',
-      desc: 'INMP441 MEMS microphones around the cap monitor ambient sound continuously. When a hazard crosses 95 dB — a horn, vehicle, or siren — capture triggers.',
+      desc: 'Four INMP441 MEMS microphones around the cap monitor ambient street sound continuously. When a horn, approaching engine, or siren crosses 95 dB, capture triggers immediately.',
     },
     {
       num: '02',
       title: 'Direction Calculated',
-      metric: `TinyML · ${dirLabel}`,
-      status: `${dirLabel} quadrant isolated`,
-      desc: 'On-device TinyML compares microsecond arrival differences across the microphones and isolates the incoming direction locally on the cap.',
+      sublabel: 'On-device TinyML',
+      metric: `${dirLabel} quadrant`,
+      status: `${dirLabel} direction isolated`,
+      desc: 'On-device TinyML compares microsecond arrival differences across the microphones inside the temple enclosure and isolates where the sound came from without cloud delay.',
     },
     {
       num: '03',
       title: 'Haptic Alert on the wrist',
+      sublabel: 'Directional vibration',
       metric: `Wristband · ${dirLabel}`,
       status: `Vibrating on ${dirLabel.toLowerCase()} side`,
-      desc: `The wristband vibrates firmly on your ${dirLabel.toLowerCase()} side. No screen to check, no audio needed — direction is felt immediately through touch.`,
+      desc: `The companion wristband vibrates firmly for your ${dirLabel.toLowerCase()} side. No screen to check, no audio cue required — pure touch cuts through traffic distraction.`,
     },
     {
       num: '04',
       title: 'User can respond',
-      metric: '360° · < 1 s',
+      sublabel: 'Sound to safety in < 1 s',
+      metric: '360° · <1s',
       status: '360° response < 1 s',
-      desc: 'You turn toward the alert, bring the approaching vehicle into your line of sight, and step clear — all in under a second.',
+      desc: 'You glance toward the indicated direction in under a second, bring the hazard into your visual field, and step clear safely.',
     },
   ];
 
-  const jumpToStep = (idx: number) => {
-    if (!containerRef.current) return;
-    if (scrollState.reducedMotion) {
-      const targetProgress = (idx + 0.5) / 4;
-      scrollState.hiwProgress = targetProgress;
-      setUIHiwStep(idx);
-      return;
-    }
-    const rect = containerRef.current.getBoundingClientRect();
-    const sectionTop = window.scrollY + rect.top;
-    const scrollable = Math.max(1, containerRef.current.offsetHeight - window.innerHeight);
-    const targetY = sectionTop + scrollable * ((idx + 0.35) / 4);
-    scrollTo(targetY);
-  };
-
   const current = steps[activeStep] ?? steps[0];
+  const currentVideo = STEP_VIDEOS[activeStep] ?? STEP_VIDEOS[0];
 
   return (
     <section
-      ref={containerRef}
+      ref={sectionRef}
       id="how-it-works"
       aria-labelledby="hiw-heading"
-      className={`relative z-10 border-t border-ink/10 ${reduced ? 'py-24' : 'h-[440vh]'}`}
+      className="relative z-10 border-t border-ink/10 bg-canvas py-24 md:py-36"
     >
-      <div
-        className={`${
-          reduced ? 'relative' : 'sticky top-0 h-[100svh]'
-        } flex flex-col justify-between overflow-hidden pb-5 pt-16 md:justify-center md:pb-10 md:pt-20`}
-      >
-        <Frame className="pt-0">
-          <div className="max-w-[430px] pb-2 pt-1 md:p-0">
-            <SectionLabel className="mb-1.5 md:mb-4">How it works</SectionLabel>
-            <h2
-              id="hiw-heading"
-              className="font-display text-[clamp(1.32rem,3vw,2.75rem)] font-medium leading-[1.08] tracking-display text-pure"
-            >
-              Sound to safety in under a second.
+      <Frame>
+        {/* Philosophy Statement & Emphasized Claim */}
+        <header className="hiw-reveal grid grid-cols-1 gap-8 border-b border-ink/10 pb-12 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <SectionLabel className="mb-5">Our approach · How it works</SectionLabel>
+            <h2 id="hiw-heading" className={displayL}>
+              Cochlea Cap does not try to restore hearing.
             </h2>
           </div>
-        </Frame>
+          <div className="lg:col-span-5">
+            <p className={`text-pretty ${bodyL}`}>
+              It extends the strengths deaf people already have — delivering clear directional
+              awareness through the sense of touch.
+            </p>
+            <p className="mt-4 font-mono text-[12px] tracking-[0.04em] text-accent">
+              Sound to safety in under a second. No screen needed — pure touch.
+            </p>
+          </div>
+        </header>
 
-        {/* Desktop: Left vertical step rail keeping right ~58% open for the hardware film */}
-        <Frame className="hidden md:mt-6 md:block">
-          <div className="max-w-[430px] border border-ink/15 bg-canvas">
-            <ol className="divide-y divide-ink/10" aria-label="Four detection steps">
+        {/* Two-Column Workflow + Sticky Hardware Video Stage */}
+        <div className="hiw-grid mt-12 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Left: 4 Step Cards + Interactive Direction Simulator */}
+          <div className="hiw-reveal order-2 space-y-6 lg:order-1 lg:col-span-5">
+            <ol
+              className="divide-y divide-ink/10 border border-ink/15 bg-canvas"
+              aria-label="Four detection steps"
+            >
               {steps.map((step, idx) => {
-                const isActive = reduced || activeStep === idx;
+                const isActive = activeStep === idx;
                 return (
                   <li key={step.num}>
                     <button
                       type="button"
-                      onClick={() => jumpToStep(idx)}
-                      className={`w-full px-5 py-3.5 text-left transition-colors duration-300 ${
+                      onClick={() => setUIHiwStep(idx)}
+                      aria-current={isActive ? 'step' : undefined}
+                      className={`w-full px-5 py-4 text-left transition-colors duration-300 ${
                         isActive ? 'bg-raised' : 'hover:bg-raised/60'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-baseline gap-3">
                           <span
                             className={`font-mono text-[11px] tabular-nums ${
                               isActive ? 'text-accent' : 'text-ink/40'
@@ -204,16 +245,22 @@ export function HowItWorksSection() {
                           >
                             {step.num}
                           </span>
-                          <span
-                            className={`font-display text-[16.5px] font-medium tracking-[-0.02em] ${
-                              isActive ? 'text-pure' : 'text-ink/60'
-                            }`}
-                          >
-                            {step.title}
-                          </span>
+                          <div>
+                            <span
+                              className={`block font-display text-[17px] font-medium tracking-[-0.02em] ${
+                                isActive ? 'text-pure' : 'text-ink/65'
+                              }`}
+                            >
+                              {step.title}
+                            </span>
+                            <span className="mt-0.5 block text-[12px] text-ink/45">
+                              {step.sublabel}
+                            </span>
+                          </div>
                         </div>
+
                         <span
-                          className={`font-mono text-[11px] tabular-nums ${
+                          className={`shrink-0 font-mono text-[11px] tabular-nums ${
                             isActive ? 'text-accent' : 'text-ink/40'
                           }`}
                         >
@@ -222,9 +269,7 @@ export function HowItWorksSection() {
                       </div>
 
                       {isActive && (
-                        <p className="mt-2 text-[13.5px] leading-relaxed text-ink/70">
-                          {step.desc}
-                        </p>
+                        <p className={`mt-3 text-pretty ${bodyM}`}>{step.desc}</p>
                       )}
                     </button>
                   </li>
@@ -232,11 +277,11 @@ export function HowItWorksSection() {
               })}
             </ol>
 
-            {/* Interactive Direction Simulator & Hairline 360° Indicator */}
-            <div className="border-t border-ink/10 bg-raised px-5 py-3.5">
-              <div className="flex items-center justify-between gap-3">
+            {/* Interactive Direction Simulator */}
+            <div className="border border-ink/15 bg-raised p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <HudLabel>Test alert direction</HudLabel>
-                <div className="flex items-center gap-1" role="group" aria-label="Test sound direction">
+                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Test sound direction">
                   {DIRECTIONS.map((d) => {
                     const selected = direction === d.id;
                     return (
@@ -245,10 +290,10 @@ export function HowItWorksSection() {
                         type="button"
                         onClick={() => setAlertDirection(d.id)}
                         aria-pressed={selected}
-                        className={`rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                        className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
                           selected
                             ? 'bg-pure text-canvas'
-                            : 'text-ink/60 hover:bg-canvas hover:text-pure'
+                            : 'text-ink/60 hover:bg-ink/10 hover:text-pure'
                         }`}
                       >
                         {d.label}
@@ -258,79 +303,52 @@ export function HowItWorksSection() {
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center justify-between border-t border-ink/10 pt-2.5">
-                <div className="flex items-center gap-2.5">
+              <div className="mt-4 flex items-center justify-between border-t border-ink/10 pt-3.5 text-[12px]">
+                <div className="flex items-center gap-3">
                   <MiniDirectionDial direction={direction} />
-                  <HudLabel>360° haptic zone</HudLabel>
+                  <span className="text-ink/75">{current.status}</span>
                 </div>
-                <span className="flex items-center gap-2 font-mono text-[11px] text-ink/80 tabular-nums">
-                  <LiveDot active />
-                  {current.status}
+                <span className="font-mono text-[11px] text-accent tabular-nums">
+                  &lt; 1 s response
                 </span>
               </div>
             </div>
           </div>
-        </Frame>
 
-        {/* Mobile (<768px): Compact bottom active card leaving upper half clear for hardware */}
-        <div className="mx-auto mt-auto w-full max-w-[540px] px-5 md:hidden">
-          <div className="border border-ink/15 bg-canvas p-4">
-            <div className="mb-2 flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-baseline gap-2">
-                <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-accent tabular-nums">
-                  {current.num} / 04
+          {/* Right: Sticky Hardware Close-Up Video Switching by Step */}
+          <div className="hiw-reveal order-1 lg:order-2 lg:sticky lg:top-24 lg:col-span-7">
+            <figure className="overflow-hidden border border-ink/10 bg-raised">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-5 py-3.5">
+                <div className="flex items-center gap-2.5">
+                  <LiveDot active />
+                  <span className="font-mono text-[11px] text-ink/75 tabular-nums">
+                    STEP {current.num} / 04 · {current.title}
+                  </span>
+                </div>
+                <span className="font-mono text-[11px] text-accent">
+                  {currentVideo.badge}
                 </span>
-                <span className="font-display text-[15px] font-medium leading-snug tracking-[-0.02em] text-pure">
-                  {current.title}
+              </div>
+
+              <CinemaVideo
+                src={currentVideo.src}
+                poster={currentVideo.poster}
+                alt={currentVideo.alt}
+                className="aspect-video w-full"
+              />
+
+              <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 px-5 py-3.5 text-[12.5px] text-ink/60">
+                <span>
+                  Incoming alert simulated from <strong className="font-medium text-pure">{dirLabel}</strong> — wrist feedback delivered without screens.
                 </span>
-              </div>
-              <span className="shrink-0 whitespace-nowrap pt-0.5 font-mono text-[10.5px] text-accent tabular-nums">
-                {current.metric}
-              </span>
-            </div>
-            <p className="text-[12.5px] leading-relaxed text-ink/70">{current.desc}</p>
-
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink/10 pt-2.5">
-              <div className="flex items-center gap-2">
-                <MiniDirectionDial direction={direction} />
-                <HudLabel>Direction</HudLabel>
-              </div>
-              <div className="flex items-center gap-1" role="group" aria-label="Test sound direction">
-                {DIRECTIONS.map((d) => {
-                  const selected = direction === d.id;
-                  return (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() => setAlertDirection(d.id)}
-                      aria-pressed={selected}
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                        selected ? 'bg-pure text-canvas' : 'text-ink/60'
-                      }`}
-                    >
-                      {d.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="mt-3 flex gap-1.5">
-              {steps.map((s, idx) => (
-                <button
-                  key={s.num}
-                  type="button"
-                  aria-label={`Jump to step ${s.num}: ${s.title}`}
-                  onClick={() => jumpToStep(idx)}
-                  className={`h-[2px] flex-1 transition-colors ${
-                    idx <= activeStep ? 'bg-accent' : 'bg-ink/15'
-                  }`}
-                />
-              ))}
-            </div>
+                <span className="font-mono text-[11px] text-ink/45 tabular-nums">
+                  95 dB threshold
+                </span>
+              </figcaption>
+            </figure>
           </div>
         </div>
-      </div>
+      </Frame>
     </section>
   );
 }

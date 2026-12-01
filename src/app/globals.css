@@ -7,7 +7,7 @@
   --raised: #121418;
   --ink: #f5f4f0;
   --pure: #ffffff;
-  --accent: #28c8b8;
+  --accent: #2fb380;
   --rule: rgba(245, 244, 240, 0.1);
   --rule-strong: rgba(245, 244, 240, 0.2);
   color-scheme: dark;
@@ -42,7 +42,7 @@ body {
 }
 
 ::selection {
-  background: rgba(40, 200, 184, 0.24);
+  background: rgba(47, 179, 128, 0.24);
   color: var(--pure);
 }
 

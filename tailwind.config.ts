@@ -13,7 +13,7 @@ const config: Config = {
         raised: '#121418',
         ink: '#F5F4F0',
         pure: '#FFFFFF',
-        accent: '#28C8B8',
+        accent: '#2FB380',
       },
       fontFamily: {
         display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],

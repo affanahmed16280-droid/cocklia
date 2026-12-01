@@ -159,8 +159,8 @@ export function ResearchSection() {
       });
       ctx.stroke();
 
-      // Highlight threshold breaches (>= 95 dB) in refined electric teal
-      ctx.strokeStyle = '#28C8B8';
+      // Highlight threshold breaches (>= 95 dB) in logo emerald
+      ctx.strokeStyle = '#2FB380';
       ctx.lineWidth = 2;
       for (let i = 1; i < N; i++) {
         if (data[i] >= 95 || data[i - 1] >= 95) {
@@ -173,7 +173,7 @@ export function ResearchSection() {
 
       const last = data[N - 1];
       const isAlert = last >= 95;
-      ctx.fillStyle = isAlert ? '#28C8B8' : '#FFFFFF';
+      ctx.fillStyle = isAlert ? '#2FB380' : '#FFFFFF';
       ctx.beginPath();
       ctx.arc(w - 2, yOf(last), 2.5, 0, Math.PI * 2);
       ctx.fill();

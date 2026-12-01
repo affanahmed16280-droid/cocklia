@@ -4,6 +4,7 @@ import React, { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
+import { CinemaVideo } from '@/components/CinemaVideo';
 import { MagneticButton } from '@/components/MagneticButton';
 import { useSmoothScroll } from '@/components/SmoothScrollProvider';
 import {
@@ -27,6 +28,7 @@ const FOOTER_LINKS = [
   { href: '#how-it-works', label: 'How It Works' },
   { href: '#research', label: 'Research' },
   { href: '#engineering', label: 'Engineering' },
+  { href: '#app', label: 'App' },
   { href: '#roadmap', label: 'Roadmap' },
 ];
 
@@ -42,29 +44,16 @@ export function MissionSection() {
         trigger: sectionRef.current,
         start: 'top center',
         end: 'bottom bottom',
-        onEnter: () => setUISection(6),
-        onEnterBack: () => setUISection(6),
+        onEnter: () => setUISection(7),
+        onEnterBack: () => setUISection(7),
       });
 
-      if (scrollState.reducedMotion) {
-        scrollState.missionProgress = 1;
-        return;
-      }
-
-      ScrollTrigger.create({
-        trigger: sectionRef.current,
-        start: 'top bottom',
-        end: 'bottom bottom',
-        scrub: true,
-        onUpdate: (self) => {
-          scrollState.missionProgress = self.progress;
-        },
-      });
+      if (scrollState.reducedMotion) return;
 
       gsap.from('.mis-line', {
         yPercent: 105,
         opacity: 0,
-        duration: 1.0,
+        duration: 0.95,
         stagger: 0.08,
         ease: 'power3.out',
         scrollTrigger: {
@@ -82,10 +71,35 @@ export function MissionSection() {
       ref={sectionRef}
       id="mission"
       aria-labelledby="mission-heading"
-      className="relative z-10 flex min-h-[100svh] flex-col justify-between border-t border-ink/10 pt-24"
+      className="relative z-10 flex min-h-[100svh] flex-col justify-between overflow-hidden border-t border-ink/10 bg-canvas"
     >
-      <Frame className="my-auto py-16">
-        <div className="max-w-[740px]">
+      {/* Desktop full-bleed studio overview film behind dark directional gradient */}
+      <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden="true">
+        <CinemaVideo
+          src="/assets/video/overview-system.mp4"
+          poster="/assets/video/overview-poster.webp"
+          alt="Cochlea Cap and haptic wristband system resting in matte charcoal studio lighting"
+          objectPosition="68% 54%"
+          className="h-full w-full"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/80 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-canvas via-canvas/75 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-canvas/85 to-transparent" />
+      </div>
+
+      <Frame className="relative z-10 my-auto py-16 md:py-24">
+        {/* Mobile upper system video above closing statement */}
+        <div className="mb-8 overflow-hidden rounded-2xl border border-ink/10 bg-raised md:hidden">
+          <CinemaVideo
+            src="/assets/video/overview-system.mp4"
+            poster="/assets/video/overview-poster.webp"
+            alt="Cochlea Cap and haptic wristband system overview"
+            objectPosition="64% 52%"
+            className="aspect-[16/10] w-full"
+          />
+        </div>
+
+        <div className="max-w-[680px]">
           <SectionLabel className="mb-6">Mission</SectionLabel>
           <h2 id="mission-heading" className={displayXL}>
             <span className="reveal-mask">
@@ -121,9 +135,9 @@ export function MissionSection() {
       </Frame>
 
       {/* Clean Architectural Footer */}
-      <footer className="border-t border-ink/10 bg-canvas py-8">
-        <Frame className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
+      <footer className="relative z-10 border-t border-ink/10 bg-canvas py-8">
+        <Frame className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
             <img
               src="/assets/logo.png"
               alt="Cochlea Cap"
@@ -137,7 +151,7 @@ export function MissionSection() {
           </div>
 
           <nav
-            className="flex flex-wrap gap-x-7 gap-y-2 text-[13px] font-medium text-ink/55"
+            className="flex flex-wrap gap-x-5 gap-y-2 text-[12.5px] font-medium text-ink/55"
             aria-label="Footer navigation"
           >
             {FOOTER_LINKS.map((l) => (
@@ -148,17 +162,20 @@ export function MissionSection() {
                   e.preventDefault();
                   scrollTo(l.href);
                 }}
-                className="transition-colors hover:text-pure"
+                className="whitespace-nowrap transition-colors hover:text-pure"
               >
                 {l.label}
               </a>
             ))}
-            <a href="/login.html" className="text-pure transition-colors hover:text-accent">
+            <a
+              href="/login.html"
+              className="whitespace-nowrap text-pure transition-colors hover:text-accent"
+            >
               Access Dashboard
             </a>
           </nav>
 
-          <p className="text-[12.5px] text-ink/45">
+          <p className="shrink-0 whitespace-nowrap text-[12px] text-ink/45">
             &copy; {new Date().getFullYear()} Cochlea Cap · Engineered and tested in Dhaka
           </p>
         </Frame>

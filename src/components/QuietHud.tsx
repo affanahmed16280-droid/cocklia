@@ -5,13 +5,14 @@ import { useSmoothScroll } from './SmoothScrollProvider';
 import { scrollState, subscribeUI } from '@/lib/scrollStore';
 
 const SECTIONS = [
-  { id: '#hero', num: '01', label: 'Overview' },
-  { id: '#problem', num: '02', label: 'The Problem' },
-  { id: '#how-it-works', num: '03', label: 'How It Works' },
-  { id: '#research', num: '04', label: 'Research' },
-  { id: '#engineering', num: '05', label: 'Engineering' },
-  { id: '#roadmap', num: '06', label: 'Roadmap' },
-  { id: '#mission', num: '07', label: 'Mission' },
+  { id: '#hero', num: '01', label: 'Overview', nav: false },
+  { id: '#problem', num: '02', label: 'The Problem', nav: true },
+  { id: '#how-it-works', num: '03', label: 'How It Works', nav: true },
+  { id: '#research', num: '04', label: 'Research', nav: true },
+  { id: '#engineering', num: '05', label: 'Engineering', nav: true },
+  { id: '#app', num: '06', label: 'Companion App', nav: false },
+  { id: '#roadmap', num: '07', label: 'Roadmap', nav: true },
+  { id: '#mission', num: '08', label: 'Mission', nav: false },
 ];
 
 export function QuietHud() {
@@ -71,7 +72,7 @@ export function QuietHud() {
       {/* Minimal Top Navigation */}
       <header
         className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${
-          scrolled || menuOpen ? 'border-ink/10 bg-canvas/95' : 'border-transparent bg-transparent'
+          scrolled || menuOpen ? 'border-ink/10 bg-canvas' : 'border-transparent bg-transparent'
         }`}
       >
         <div className="mx-auto flex h-16 max-w-frame items-center justify-between px-5 sm:px-8 lg:px-14">
@@ -94,8 +95,9 @@ export function QuietHud() {
           </a>
 
           <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary navigation">
-            {SECTIONS.slice(1, 6).map((s, idx) => {
-              const isActive = activeSection === idx + 1;
+            {SECTIONS.filter((s) => s.nav).map((s) => {
+              const sectionIdx = SECTIONS.findIndex((item) => item.id === s.id);
+              const isActive = activeSection === sectionIdx;
               return (
                 <a
                   key={s.id}
@@ -115,7 +117,7 @@ export function QuietHud() {
           <div className="flex items-center gap-2.5">
             <a
               href="/login.html"
-              className="hidden h-9 items-center rounded-full border border-ink/15 px-4 text-[12.5px] font-medium tracking-[-0.01em] text-ink/80 transition-colors duration-300 hover:border-ink/40 hover:text-pure sm:inline-flex"
+              className="hidden h-9 items-center rounded-full border border-ink/15 px-4 text-[12.5px] font-medium tracking-[-0.01em] text-ink/85 transition-colors duration-300 hover:border-accent/60 hover:text-pure sm:inline-flex"
             >
               Access Dashboard
             </a>
@@ -145,7 +147,7 @@ export function QuietHud() {
       {/* Mobile Nav Drawer */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-40 flex flex-col justify-between bg-canvas px-5 pb-8 pt-24 sm:px-8 lg:hidden"
+          className="fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-canvas px-5 pb-8 pt-20 sm:px-8 lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
@@ -156,9 +158,9 @@ export function QuietHud() {
                 key={s.id}
                 href={s.id}
                 onClick={(e) => handleLink(e, s.id)}
-                className="flex items-baseline justify-between border-b border-ink/10 py-4"
+                className="flex items-baseline justify-between border-b border-ink/10 py-3.5"
               >
-                <span className="font-display text-[24px] font-medium tracking-display text-pure">
+                <span className="font-display text-[22px] font-medium tracking-display text-pure">
                   {s.label}
                 </span>
                 <span className="font-mono text-[11px] tabular-nums text-ink/40">{s.num}</span>
@@ -166,7 +168,7 @@ export function QuietHud() {
             ))}
           </nav>
 
-          <div className="mt-8">
+          <div className="mt-6">
             <a
               href="/login.html"
               className="flex h-12 w-full items-center justify-center rounded-full bg-pure text-[13px] font-medium text-canvas"
@@ -186,11 +188,13 @@ export function QuietHud() {
         <div className="relative h-28 w-px overflow-hidden bg-ink/10">
           <div
             ref={railRef}
-            className="absolute inset-0 origin-top bg-ink/70"
+            className="absolute inset-0 origin-top bg-accent"
             style={{ transform: 'scaleY(0)' }}
           />
         </div>
-        <span className="font-mono text-[10.5px] tabular-nums text-ink/35">07</span>
+        <span className="font-mono text-[10px] tracking-[0.14em] uppercase [writing-mode:vertical-rl] text-ink/45">
+          {currentMeta.label}
+        </span>
       </aside>
     </>
   );

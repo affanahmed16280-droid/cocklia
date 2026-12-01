@@ -19,22 +19,22 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 const ITEMS = [
   {
     status: 'Current' as const,
-    title: 'Rev 05 hardware',
-    body: 'INMP441 MEMS microphone array with on-device TinyML, paired with the directional haptic wristband.',
+    title: 'Rev 05 hardware & v2.1.1+5 app',
+    body: 'INMP441 MEMS microphone array with on-device TinyML, directional haptic wristband, and the Cochlea Cap v2.1.1+5 Android companion app.',
     points: [
-      'Field-tested in Dhaka',
-      'Calibrated 95 dB alert threshold',
+      'Field-tested in Dhaka at 95 dB threshold',
       'Directional wrist alert in under 1 s',
+      'ESP32 BLE compass & Telegram SOS ready',
     ],
   },
   {
     status: 'Next' as const,
-    title: 'Companion Android app & dashboard',
-    body: 'Connecting the cap and wristband to an Android companion app and web portal for everyday visibility.',
+    title: 'Motion signing & portal telemetry',
+    body: 'Expanding companion intelligence while connecting cap alerts and Circle workflows seamlessly with the web dashboard.',
     points: [
-      'Live device and battery status',
-      'Alert history and sensitivity controls',
-      'SOS alerts with location sharing',
+      'Dynamic motion models for J, P, Q and Z',
+      'Expanded sentence & grammar sign tracking',
+      'Tighter dashboard & Firebase sync controls',
     ],
   },
   {
@@ -60,8 +60,8 @@ export function RoadmapSection() {
         trigger: sectionRef.current,
         start: 'top center',
         end: 'bottom center',
-        onEnter: () => setUISection(5),
-        onEnterBack: () => setUISection(5),
+        onEnter: () => setUISection(6),
+        onEnterBack: () => setUISection(6),
       });
 
       if (scrollState.reducedMotion) return;

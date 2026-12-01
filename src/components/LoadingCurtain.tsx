@@ -48,11 +48,11 @@ export function LoadingCurtain() {
       });
     }, 28);
 
-    // Failsafe guarantee: never block first paint longer than 1.35s
+    // Failsafe guarantee: never block first paint longer than 900ms
     const failsafe = window.setTimeout(() => {
       setLoadingProgress(100);
       setLoaded(true);
-    }, 1350);
+    }, 900);
 
     return () => {
       unsub();
