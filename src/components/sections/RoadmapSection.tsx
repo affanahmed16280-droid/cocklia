@@ -119,7 +119,7 @@ export function RoadmapSection() {
                 <h3 className="font-display text-[clamp(1.55rem,2.5vw,2.25rem)] font-medium leading-[1.08] tracking-display text-pure">
                   {item.title}
                 </h3>
-                <p className="mt-3 max-w-[40ch] text-[14.5px] leading-relaxed text-ink/65 md:text-[15.5px]">
+                <p className="mt-3 max-w-[40ch] text-[14.5px] leading-relaxed text-ink/75 md:text-[15.5px]">
                   {item.body}
                 </p>
               </div>
@@ -127,7 +127,7 @@ export function RoadmapSection() {
                 {item.points.map((p) => (
                   <li
                     key={p}
-                    className="flex items-baseline gap-3.5 text-[14px] text-ink/75"
+                    className="flex items-baseline gap-3.5 text-[14px] text-ink/85"
                   >
                     <span
                       aria-hidden="true"

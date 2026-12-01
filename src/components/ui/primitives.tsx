@@ -20,7 +20,7 @@ export function SectionLabel({
   className?: string;
 }) {
   return (
-    <p className={`font-sans text-[13px] font-medium tracking-[-0.01em] text-ink/50 ${className}`}>
+    <p className={`font-sans text-[13px] font-medium tracking-[-0.01em] text-ink/65 ${className}`}>
       {children}
     </p>
   );
@@ -34,7 +34,7 @@ export function HudLabel({
   className?: string;
 }) {
   return (
-    <span className={`font-mono text-[11px] tracking-[0.04em] text-ink/45 ${className}`}>
+    <span className={`font-mono text-[11px] tracking-[0.04em] text-ink/65 ${className}`}>
       {children}
     </span>
   );
@@ -51,7 +51,7 @@ export function LiveDot({
     <span
       aria-hidden="true"
       className={`inline-block h-[6px] w-[6px] rounded-full transition-colors duration-500 ${
-        active ? 'bg-accent' : 'bg-ink/20'
+        active ? 'bg-accent' : 'bg-ink/30'
       } ${className}`}
     />
   );
@@ -63,15 +63,15 @@ export const displayL =
   'font-display font-medium text-[clamp(2.1rem,4.6vw,4.3rem)] leading-[1.01] tracking-display text-pure';
 export const displayM =
   'font-display font-medium text-[clamp(1.65rem,3vw,2.75rem)] leading-[1.05] tracking-display text-pure';
-export const bodyL = 'text-[16px] leading-[1.65] text-ink/75 md:text-[18px]';
-export const bodyM = 'text-[14.5px] leading-[1.65] text-ink/65 md:text-[15.5px]';
+export const bodyL = 'text-[16px] leading-[1.65] text-ink/80 md:text-[18px]';
+export const bodyM = 'text-[14.5px] leading-[1.65] text-ink/75 md:text-[15.5px]';
 
 export const buttonPrimary =
-  'inline-flex h-12 items-center gap-2.5 rounded-full bg-pure px-6 text-[13.5px] font-medium tracking-[-0.01em] text-canvas transition-[background-color,transform] duration-300 ease-quiet hover:bg-ink';
+  'inline-flex h-12 items-center gap-2.5 rounded-full bg-pure px-6 text-[13.5px] font-medium tracking-[-0.01em] text-canvas transition-[background-color] duration-300 ease-quiet hover:bg-ink';
 export const buttonGhost =
-  'inline-flex h-12 items-center gap-2.5 rounded-full border border-ink/20 px-6 text-[13.5px] font-medium tracking-[-0.01em] text-ink transition-[border-color,color,transform] duration-300 ease-quiet hover:border-ink/50 hover:text-pure';
+  'inline-flex h-12 items-center gap-2.5 rounded-full border border-ink/25 px-6 text-[13.5px] font-medium tracking-[-0.01em] text-ink transition-[border-color,color] duration-300 ease-quiet hover:border-ink/55 hover:text-pure';
 export const buttonText =
-  'inline-flex h-12 items-center gap-2 px-3 text-[13.5px] font-medium tracking-[-0.01em] text-ink/65 underline decoration-ink/25 underline-offset-[6px] transition-colors duration-300 hover:text-pure hover:decoration-ink/60';
+  'inline-flex h-12 items-center gap-2 px-3 text-[13.5px] font-medium tracking-[-0.01em] text-ink/80 underline decoration-ink/35 underline-offset-[6px] transition-colors duration-300 hover:text-pure hover:decoration-ink/70';
 
 export function ArrowIcon({ direction = 'right' }: { direction?: 'right' | 'down' | 'up-right' }) {
   const d =
@@ -81,7 +81,7 @@ export function ArrowIcon({ direction = 'right' }: { direction?: 'right' | 'down
         ? 'M5 11 11 5M6 5h5v5'
         : 'M3 8h10M9 4l4 4-4 4';
   return (
-    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
       <path
         d={d}
         stroke="currentColor"

@@ -3,6 +3,7 @@
 import React from 'react';
 import { LoadingCurtain } from '@/components/LoadingCurtain';
 import { QuietHud } from '@/components/QuietHud';
+import { SiteFooter } from '@/components/SiteFooter';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { ProblemSection } from '@/components/sections/ProblemSection';
 import { HowItWorksSection } from '@/components/sections/HowItWorksSection';
@@ -19,7 +20,7 @@ export default function HomePage() {
 
       <QuietHud />
 
-      <main id="main" className="relative z-10 bg-canvas">
+      <main id="main" tabIndex={-1} className="relative z-10 bg-canvas">
         <HeroSection />
         <ProblemSection />
         <HowItWorksSection />
@@ -29,6 +30,8 @@ export default function HomePage() {
         <RoadmapSection />
         <MissionSection />
       </main>
+
+      <SiteFooter />
     </>
   );
 }

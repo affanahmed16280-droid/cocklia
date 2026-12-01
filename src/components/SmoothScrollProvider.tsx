@@ -40,7 +40,10 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     });
     lenisRef.current = lenis;
 
-    lenis.on('scroll', ScrollTrigger.update);
+    lenis.on('scroll', (e) => {
+      scrollState.velocity = e.velocity;
+      ScrollTrigger.update();
+    });
 
     const globalTrigger = ScrollTrigger.create({
       start: 0,

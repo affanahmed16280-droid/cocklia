@@ -42,13 +42,12 @@ body {
 }
 
 ::selection {
-  background: rgba(47, 179, 128, 0.24);
-  color: var(--pure);
+  background: rgba(47, 179, 128, 0.28);
 }
 
 :focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 4px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .tabular-nums {

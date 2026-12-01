@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { Flip } from 'gsap/Flip';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { CinemaVideo } from '@/components/CinemaVideo';
@@ -17,7 +18,7 @@ import {
 } from '@/components/ui/primitives';
 import { scrollState, setUISection } from '@/lib/scrollStore';
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+gsap.registerPlugin(ScrollTrigger, Flip, useGSAP);
 
 type SubsystemId = 'mics' | 'mcu' | 'band';
 
@@ -89,7 +90,11 @@ const REVISIONS = [
 
 export function EngineeringSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const subListRef = useRef<HTMLDivElement>(null);
+  const activeBarRef = useRef<HTMLSpanElement>(null);
+  const videoMaskRef = useRef<HTMLDivElement>(null);
   const lastBucketRef = useRef(-1);
+
   const [selectedId, setSelectedId] = useState<SubsystemId | null>(null);
   const [hoveredId, setHoveredId] = useState<SubsystemId | null>(null);
   const [scrollId, setScrollId] = useState<SubsystemId>('mics');
@@ -167,12 +172,37 @@ export function EngineeringSection() {
     { scope: sectionRef }
   );
 
-  useEffect(() => {
-    setSelectedId(null);
-  }, []);
-
   const activeId = hoveredId ?? selectedId ?? scrollId;
   const activeSub = SUBSYSTEMS.find((s) => s.id === activeId) ?? SUBSYSTEMS[0];
+
+  // Smooth GSAP Flip active indicator rail across Sense / Compute / Respond
+  useEffect(() => {
+    const bar = activeBarRef.current;
+    const list = subListRef.current;
+    if (!bar || !list) return;
+    const target = list.querySelector<HTMLElement>(`[data-sub="${activeId}"]`);
+    if (target && bar.parentElement !== target) {
+      if (!scrollState.reducedMotion) {
+        const state = Flip.getState(bar);
+        target.prepend(bar);
+        Flip.from(state, { duration: 0.36, ease: 'power3.out' });
+      } else {
+        target.prepend(bar);
+      }
+    }
+  }, [activeId]);
+
+  useGSAP(
+    () => {
+      if (!videoMaskRef.current || scrollState.reducedMotion) return;
+      gsap.fromTo(
+        videoMaskRef.current,
+        { clipPath: 'inset(0 0 10% 0)' },
+        { clipPath: 'inset(0 0 0% 0)', duration: 0.38, ease: 'power3.out' }
+      );
+    },
+    { dependencies: [activeSub.video.src, activeSub.video.objectPosition] }
+  );
 
   return (
     <section
@@ -196,7 +226,10 @@ export function EngineeringSection() {
           </header>
 
           <div className="mt-12 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-            <div className="divide-y divide-ink/10 border border-ink/15 bg-canvas lg:col-span-5">
+            <div
+              ref={subListRef}
+              className="divide-y divide-ink/10 border border-ink/15 bg-canvas lg:col-span-5"
+            >
               {SUBSYSTEMS.map((sub) => {
                 const isPinned = selectedId === sub.id;
                 const isActive = activeId === sub.id;
@@ -204,24 +237,28 @@ export function EngineeringSection() {
                   <button
                     key={sub.id}
                     type="button"
+                    data-sub={sub.id}
                     onMouseEnter={() => setHoveredId(sub.id)}
                     onMouseLeave={() => setHoveredId(null)}
                     onFocus={() => setHoveredId(sub.id)}
                     onBlur={() => setHoveredId(null)}
                     onClick={() => setSelectedId(isPinned ? null : sub.id)}
                     aria-pressed={isPinned}
-                    className={`block w-full border-l-2 p-5 text-left transition-colors duration-300 md:p-6 ${
-                      isPinned
-                        ? 'border-l-accent bg-raised'
-                        : isActive
-                          ? 'border-l-ink/45 bg-raised'
-                          : 'border-l-transparent hover:bg-raised/60'
+                    className={`relative block w-full p-5 pl-6 text-left transition-colors duration-300 md:p-6 md:pl-7 ${
+                      isActive ? 'bg-raised' : 'hover:bg-raised/60'
                     }`}
                   >
+                    {sub.id === activeId && (
+                      <span
+                        ref={activeBarRef}
+                        aria-hidden="true"
+                        className="absolute inset-y-0 left-0 w-[2.5px] bg-accent"
+                      />
+                    )}
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`font-mono text-[11px] tabular-nums ${
-                          isActive ? 'text-accent' : 'text-ink/45'
+                          isActive ? 'text-accent' : 'text-ink/65'
                         }`}
                       >
                         {sub.num}
@@ -245,7 +282,7 @@ export function EngineeringSection() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-5 py-3.5">
                   <div className="flex items-center gap-2.5">
                     <LiveDot active />
-                    <span className="font-mono text-[11px] text-ink/75 tabular-nums">
+                    <span className="font-mono text-[11px] text-ink/85 tabular-nums">
                       SUBSYSTEM {activeSub.num} · {activeSub.role.toUpperCase()}
                     </span>
                   </div>
@@ -254,13 +291,16 @@ export function EngineeringSection() {
                   </span>
                 </div>
 
-                <CinemaVideo
-                  src={activeSub.video.src}
-                  poster={activeSub.video.poster}
-                  alt={activeSub.video.alt}
-                  objectPosition={activeSub.video.objectPosition}
-                  className="aspect-video w-full"
-                />
+                <div ref={videoMaskRef} className="overflow-hidden">
+                  <CinemaVideo
+                    src={activeSub.video.src}
+                    poster={activeSub.video.poster}
+                    sizes="(max-width: 1024px) 100vw, 58vw"
+                    alt={activeSub.video.alt}
+                    objectPosition={activeSub.video.objectPosition}
+                    className="aspect-video w-full"
+                  />
+                </div>
               </figure>
             </div>
           </div>
@@ -283,7 +323,7 @@ export function EngineeringSection() {
             </p>
           </header>
 
-          {/* Dual Hardware Video Specimens (zero static product images) */}
+          {/* Dual Hardware Video Specimens */}
           <div className="eng-gallery mt-14 grid grid-cols-1 gap-8 lg:grid-cols-2">
             <figure className="eng-card-reveal">
               <div className="overflow-hidden border border-ink/15 bg-raised">
@@ -291,6 +331,7 @@ export function EngineeringSection() {
                   <CinemaVideo
                     src="/assets/video/mems-closeup.mp4"
                     poster="/assets/video/mems-poster.webp"
+                    sizes="(max-width: 1024px) 100vw, 50vw"
                     alt="Cochlea Cap fifth hardware revision: black cotton-twill cap with mounted INMP441 digital MEMS microphone modules and side TinyML enclosure."
                     className="aspect-[16/10] w-full"
                   />
@@ -313,6 +354,7 @@ export function EngineeringSection() {
                   <CinemaVideo
                     src="/assets/video/wristband-closeup.mp4"
                     poster="/assets/video/wristband-poster.webp"
+                    sizes="(max-width: 1024px) 100vw, 50vw"
                     alt="Cochlea Cap haptic wristband: adjustable black strap with Cochlea Cap emblem and compact tactile controller pod."
                     objectPosition="58% 55%"
                     className="aspect-[16/10] w-full"
@@ -344,32 +386,32 @@ export function EngineeringSection() {
                 style={{ transform: 'scaleX(0)' }}
               />
               <ol className="grid grid-cols-2 gap-y-5 sm:grid-cols-5">
-              {REVISIONS.map((item, idx) => {
-                const current = idx === REVISIONS.length - 1;
-                return (
-                  <li
-                    key={item.rev}
-                    className={`border-t pt-4 pr-3 ${
-                      current ? 'border-accent' : 'border-ink/15'
-                    }`}
-                  >
-                    <span
-                      className={`font-mono text-[11px] tabular-nums ${
-                        current ? 'text-accent' : 'text-ink/40'
+                {REVISIONS.map((item, idx) => {
+                  const current = idx === REVISIONS.length - 1;
+                  return (
+                    <li
+                      key={item.rev}
+                      className={`border-t pt-4 pr-3 ${
+                        current ? 'border-accent' : 'border-ink/15'
                       }`}
                     >
-                      REV {item.rev}
-                    </span>
-                    <span
-                      className={`mt-2 block text-[12.5px] ${
-                        current ? 'font-medium text-pure' : 'text-ink/50'
-                      }`}
-                    >
-                      {item.note}
-                    </span>
-                  </li>
-                );
-              })}
+                      <span
+                        className={`font-mono text-[11px] tabular-nums ${
+                          current ? 'text-accent' : 'text-ink/65'
+                        }`}
+                      >
+                        REV {item.rev}
+                      </span>
+                      <span
+                        className={`mt-2 block text-[12.5px] ${
+                          current ? 'font-medium text-pure' : 'text-ink/70'
+                        }`}
+                      >
+                        {item.note}
+                      </span>
+                    </li>
+                  );
+                })}
               </ol>
             </div>
           </div>
@@ -393,7 +435,7 @@ export function EngineeringSection() {
                 <span className="font-display text-[clamp(2.2rem,4vw,3.5rem)] font-medium leading-none tracking-tightest text-pure tabular-nums">
                   10
                 </span>
-                <p className="mt-2 text-[13px] text-ink/60">
+                <p className="mt-2 text-[13px] text-ink/75">
                   Awards across 13 competitions
                 </p>
               </dd>
@@ -407,7 +449,7 @@ export function EngineeringSection() {
                 <span className="font-display text-[clamp(2.2rem,4vw,3.5rem)] font-medium leading-none tracking-tightest text-pure">
                   Dhaka
                 </span>
-                <p className="mt-2 text-[13px] text-ink/60">
+                <p className="mt-2 text-[13px] text-ink/75">
                   Engineered and tested
                 </p>
               </dd>

@@ -5,19 +5,18 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { CinemaVideo } from '@/components/CinemaVideo';
+import { InteractiveTdoaRadar } from '@/components/InteractiveTdoaRadar';
 import {
   bodyL,
   bodyM,
   displayL,
   Frame,
-  HudLabel,
   LiveDot,
   SectionLabel,
 } from '@/components/ui/primitives';
 import {
   AlertDirection,
   scrollState,
-  setAlertDirection,
   setUIHiwStep,
   setUISection,
   subscribeUI,
@@ -25,25 +24,11 @@ import {
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-const DIRECTIONS: { id: AlertDirection; label: string }[] = [
-  { id: 'right', label: 'Right' },
-  { id: 'back', label: 'Behind' },
-  { id: 'left', label: 'Left' },
-  { id: 'front', label: 'Front' },
-];
-
-const SECTOR_PATHS: Record<AlertDirection, string> = {
-  front: 'M 14 14 L 5.5 5.5 A 12 12 0 0 1 22.5 5.5 Z',
-  right: 'M 14 14 L 22.5 5.5 A 12 12 0 0 1 22.5 22.5 Z',
-  back: 'M 14 14 L 22.5 22.5 A 12 12 0 0 1 5.5 22.5 Z',
-  left: 'M 14 14 L 5.5 22.5 A 12 12 0 0 1 5.5 5.5 Z',
-};
-
-const PULSE_DOTS: Record<AlertDirection, { cx: number; cy: number }> = {
-  front: { cx: 14, cy: 3.5 },
-  right: { cx: 24.5, cy: 14 },
-  back: { cx: 14, cy: 24.5 },
-  left: { cx: 3.5, cy: 14 },
+const DIRECTION_LABELS: Record<AlertDirection, string> = {
+  front: 'Front',
+  right: 'Right',
+  back: 'Behind',
+  left: 'Left',
 };
 
 const STEP_VIDEOS = [
@@ -73,44 +58,24 @@ const STEP_VIDEOS = [
   },
 ];
 
-function MiniDirectionDial({ direction }: { direction: AlertDirection }) {
-  const pulse = PULSE_DOTS[direction];
-  return (
-    <svg
-      width="28"
-      height="28"
-      viewBox="0 0 28 28"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <circle
-        cx="14"
-        cy="14"
-        r="12"
-        stroke="#2FB380"
-        strokeOpacity="0.45"
-        strokeWidth="1"
-        className="animate-[wave-pulse_1.8s_ease-in-out_infinite]"
-      />
-      <circle cx="14" cy="14" r="6" stroke="rgba(245,244,240,0.08)" strokeWidth="1" />
-      <path d={SECTOR_PATHS[direction]} fill="rgba(47,179,128,0.28)" />
-      <circle cx="14" cy="14" r="1.5" fill="#F5F4F0" />
-      <circle cx={pulse.cx} cy={pulse.cy} r="2.2" fill="#2FB380" />
-    </svg>
-  );
-}
+const BUS_NODES = ['INMP441', 'TinyML', 'BLE Link', 'Wristband'];
 
 export function HowItWorksSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const videoMaskRef = useRef<HTMLDivElement>(null);
+  const busPathRef = useRef<SVGPathElement>(null);
+  const latencyTextRef = useRef<HTMLSpanElement>(null);
   const lastScrollBucketRef = useRef(-1);
+
   const [activeStep, setActiveStep] = useState(0);
   const [direction, setDirection] = useState<AlertDirection>('right');
+  const [azimuth, setAzimuth] = useState(90);
 
   useEffect(() => {
     return subscribeUI((ui) => {
       setActiveStep(ui.hiwStep);
       setDirection(ui.alertDirection);
+      setAzimuth(ui.azimuth);
     });
   }, []);
 
@@ -141,49 +106,82 @@ export function HowItWorksSection() {
         },
       });
 
-      ScrollTrigger.create({
-        trigger: '.hiw-grid',
-        start: 'top 35%',
-        end: 'bottom 65%',
-        onUpdate: (self) => {
-          const bucket = Math.min(3, Math.floor(self.progress * 4));
-          if (bucket !== lastScrollBucketRef.current) {
-            lastScrollBucketRef.current = bucket;
-            setUIHiwStep(bucket);
-          }
-        },
-      });
+      // Responsive matchMedia timeline driving Signal Bus SVG draw, latency readout & step scrub
+      const mm = gsap.matchMedia();
+      mm.add('(min-width: 1024px)', () => {
+        if (busPathRef.current) {
+          const totalLen = busPathRef.current.getTotalLength();
+          gsap.set(busPathRef.current, { strokeDasharray: totalLen, strokeDashoffset: totalLen });
+        }
 
-      gsap.to('.hiw-progress-bar', {
-        scaleY: 1,
-        ease: 'none',
-        scrollTrigger: {
+        ScrollTrigger.create({
           trigger: '.hiw-grid',
           start: 'top 35%',
           end: 'bottom 65%',
           scrub: 0.35,
-        },
-      });
+          onUpdate: (self) => {
+            const bucket = Math.min(3, Math.floor(self.progress * 4));
+            if (bucket !== lastScrollBucketRef.current) {
+              lastScrollBucketRef.current = bucket;
+              setUIHiwStep(bucket);
+            }
+            if (busPathRef.current) {
+              const totalLen = busPathRef.current.getTotalLength();
+              busPathRef.current.style.strokeDashoffset = String(totalLen * (1 - self.progress));
+            }
+            if (latencyTextRef.current) {
+              const ms = Math.round(120 + self.progress * 560);
+              latencyTextRef.current.textContent = `${String(ms).padStart(3, '0')} ms`;
+            }
+          },
+        });
 
-      gsap.fromTo(
-        '.hiw-video-frame',
-        { scale: 1.05 },
-        {
-          scale: 1.0,
+        gsap.to('.hiw-progress-bar', {
+          scaleY: 1,
           ease: 'none',
           scrollTrigger: {
             trigger: '.hiw-grid',
-            start: 'top 75%',
-            end: 'bottom 40%',
-            scrub: 0.45,
+            start: 'top 35%',
+            end: 'bottom 65%',
+            scrub: 0.35,
           },
-        }
-      );
+        });
+
+        gsap.fromTo(
+          '.hiw-video-frame',
+          { scale: 1.05 },
+          {
+            scale: 1.0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.hiw-grid',
+              start: 'top 75%',
+              end: 'bottom 40%',
+              scrub: 0.45,
+            },
+          }
+        );
+      });
+
+      return () => mm.revert();
     },
     { scope: sectionRef }
   );
 
-  const dirLabel = DIRECTIONS.find((d) => d.id === direction)?.label ?? 'Right';
+  // Subtle clip-path reveal when switching video clips across steps
+  useGSAP(
+    () => {
+      if (!videoMaskRef.current || scrollState.reducedMotion) return;
+      gsap.fromTo(
+        videoMaskRef.current,
+        { clipPath: 'inset(0 0 12% 0)' },
+        { clipPath: 'inset(0 0 0% 0)', duration: 0.42, ease: 'power3.out' }
+      );
+    },
+    { dependencies: [activeStep] }
+  );
+
+  const dirLabel = DIRECTION_LABELS[direction] ?? 'Right';
 
   const steps = [
     {
@@ -198,8 +196,8 @@ export function HowItWorksSection() {
       num: '02',
       title: 'Direction Calculated',
       sublabel: 'On-device TinyML',
-      metric: `${dirLabel} quadrant`,
-      status: `${dirLabel} direction isolated`,
+      metric: `${azimuth}° · ${dirLabel}`,
+      status: `${dirLabel} direction (${azimuth}°) isolated`,
       desc: 'On-device TinyML compares microsecond arrival differences across the microphones inside the temple enclosure and isolates where the sound came from without cloud delay.',
     },
     {
@@ -207,7 +205,7 @@ export function HowItWorksSection() {
       title: 'Haptic Alert on the wrist',
       sublabel: 'Directional vibration',
       metric: `Wristband · ${dirLabel}`,
-      status: `Vibrating on ${dirLabel.toLowerCase()} side`,
+      status: `Vibrating for ${dirLabel.toLowerCase()} sector`,
       desc: `The companion wristband vibrates firmly for your ${dirLabel.toLowerCase()} side. No screen to check, no audio cue required — pure touch cuts through traffic distraction.`,
     },
     {
@@ -231,7 +229,7 @@ export function HowItWorksSection() {
       className="relative z-10 border-t border-ink/10 bg-canvas py-24 md:py-36"
     >
       <Frame>
-        {/* Philosophy Statement & Emphasized Claim */}
+        {/* Philosophy Statement & Animated Hardware Signal Bus */}
         <header className="hiw-reveal grid grid-cols-1 gap-8 border-b border-ink/10 pb-12 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <SectionLabel className="mb-5">Our approach · How it works</SectionLabel>
@@ -250,9 +248,56 @@ export function HowItWorksSection() {
           </div>
         </header>
 
+        {/* Scrubbed 4-Node Signal Pipeline Bus */}
+        <div className="hiw-reveal mt-8 border border-ink/10 bg-raised px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink/65">
+              On-device signal pipeline
+            </span>
+            <span className="font-mono text-[11px] text-accent tabular-nums">
+              Elapsed pipeline: <span ref={latencyTextRef}>{(activeStep + 1) * 170} ms</span> (&lt; 1 s)
+            </span>
+          </div>
+
+          <div className="relative mt-4">
+            <svg
+              viewBox="0 0 800 24"
+              className="hidden h-6 w-full sm:block"
+              aria-hidden="true"
+            >
+              <line x1="20" y1="12" x2="780" y2="12" stroke="rgba(245,244,240,0.14)" strokeWidth="1.5" />
+              <path
+                ref={busPathRef}
+                d="M 20 12 L 780 12"
+                fill="none"
+                stroke="#2FB380"
+                strokeWidth="2"
+              />
+            </svg>
+            <ol className="mt-2 grid grid-cols-2 gap-3 sm:mt-1 sm:grid-cols-4">
+              {BUS_NODES.map((node, i) => {
+                const reached = i <= activeStep;
+                return (
+                  <li key={node} className="flex items-center gap-2 font-mono text-[11px]">
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 rounded-full transition-colors ${
+                        reached ? 'bg-accent' : 'bg-ink/25'
+                      }`}
+                    />
+                    <span className={reached ? 'text-pure' : 'text-ink/65'}>
+                      0{i + 1} · {node}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+
         {/* Two-Column Workflow + Sticky Hardware Video Stage */}
-        <div className="hiw-grid mt-12 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* Left: 4 Step Cards + Interactive Direction Simulator */}
+        <div className="hiw-grid mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Left: 4 Step Cards + Interactive 360° TDOA & Haptic Radar */}
           <div className="hiw-reveal order-2 space-y-6 lg:order-1 lg:col-span-5">
             <div className="relative border border-ink/15 bg-canvas">
               <div
@@ -277,7 +322,7 @@ export function HowItWorksSection() {
                           <div className="flex items-baseline gap-3">
                             <span
                               className={`font-mono text-[11px] tabular-nums ${
-                                isActive ? 'text-accent' : 'text-ink/40'
+                                isActive ? 'text-accent' : 'text-ink/65'
                               }`}
                             >
                               {step.num}
@@ -285,12 +330,12 @@ export function HowItWorksSection() {
                             <div>
                               <span
                                 className={`block font-display text-[17px] font-medium tracking-[-0.02em] ${
-                                  isActive ? 'text-pure' : 'text-ink/65'
+                                  isActive ? 'text-pure' : 'text-ink/75'
                                 }`}
                               >
                                 {step.title}
                               </span>
-                              <span className="mt-0.5 block text-[12px] text-ink/45">
+                              <span className="mt-0.5 block text-[12px] text-ink/65">
                                 {step.sublabel}
                               </span>
                             </div>
@@ -298,7 +343,7 @@ export function HowItWorksSection() {
 
                           <span
                             className={`shrink-0 font-mono text-[11px] tabular-nums ${
-                              isActive ? 'text-accent' : 'text-ink/40'
+                              isActive ? 'text-accent' : 'text-ink/65'
                             }`}
                           >
                             {step.metric}
@@ -315,42 +360,8 @@ export function HowItWorksSection() {
               </ol>
             </div>
 
-            {/* Interactive Direction Simulator */}
-            <div className="border border-ink/15 bg-raised p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <HudLabel>Test alert direction</HudLabel>
-                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Test sound direction">
-                  {DIRECTIONS.map((d) => {
-                    const selected = direction === d.id;
-                    return (
-                      <button
-                        key={d.id}
-                        type="button"
-                        onClick={() => setAlertDirection(d.id)}
-                        aria-pressed={selected}
-                        className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
-                          selected
-                            ? 'bg-pure text-canvas'
-                            : 'text-ink/60 hover:bg-ink/10 hover:text-pure'
-                        }`}
-                      >
-                        {d.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between border-t border-ink/10 pt-3.5 text-[12px]">
-                <div className="flex items-center gap-3">
-                  <MiniDirectionDial direction={direction} />
-                  <span className="text-ink/75">{current.status}</span>
-                </div>
-                <span className="font-mono text-[11px] text-accent tabular-nums">
-                  &lt; 1 s response
-                </span>
-              </div>
-            </div>
+            {/* Interactive 360° TDOA & Haptic Radar */}
+            <InteractiveTdoaRadar activeStatus={current.status} />
           </div>
 
           {/* Right: Sticky Hardware Close-Up Video Switching by Step */}
@@ -359,7 +370,7 @@ export function HowItWorksSection() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-5 py-3.5">
                 <div className="flex items-center gap-2.5">
                   <LiveDot active />
-                  <span className="font-mono text-[11px] text-ink/75 tabular-nums">
+                  <span className="font-mono text-[11px] text-ink/85 tabular-nums">
                     STEP {current.num} / 04 · {current.title}
                   </span>
                 </div>
@@ -368,22 +379,23 @@ export function HowItWorksSection() {
                 </span>
               </div>
 
-              <div className="overflow-hidden">
+              <div ref={videoMaskRef} className="overflow-hidden">
                 <div className="hiw-video-frame will-change-transform">
                   <CinemaVideo
                     src={currentVideo.src}
                     poster={currentVideo.poster}
+                    sizes="(max-width: 1024px) 100vw, 58vw"
                     alt={currentVideo.alt}
                     className="aspect-video w-full"
                   />
                 </div>
               </div>
 
-              <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 px-5 py-3.5 text-[12.5px] text-ink/60">
+              <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 px-5 py-3.5 text-[12.5px] text-ink/75">
                 <span>
-                  Incoming alert simulated from <strong className="font-medium text-pure">{dirLabel}</strong> — wrist feedback delivered without screens.
+                  Incoming alert simulated at <strong className="font-medium text-pure">{azimuth}° ({dirLabel})</strong> — wrist feedback delivered without screens.
                 </span>
-                <span className="font-mono text-[11px] text-ink/45 tabular-nums">
+                <span className="font-mono text-[11px] text-ink/65 tabular-nums">
                   95 dB threshold
                 </span>
               </figcaption>

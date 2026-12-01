@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { Flip } from 'gsap/Flip';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import {
@@ -15,9 +16,15 @@ import {
   LiveDot,
   SectionLabel,
 } from '@/components/ui/primitives';
-import { scrollState, setUISection } from '@/lib/scrollStore';
+import {
+  AlertDirection,
+  scrollState,
+  setAlertDirection,
+  setUISection,
+  subscribeUI,
+} from '@/lib/scrollStore';
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+gsap.registerPlugin(ScrollTrigger, Flip, useGSAP);
 
 const ANDROID_APP_URL =
   'https://drive.google.com/file/d/1_1FYEbZfdNhrjB4bIUlsegvJd4NPCz2w/view?usp=drivesdk';
@@ -33,10 +40,9 @@ interface AppTabSpec {
   id: TabKey;
   label: string;
   tagline: string;
-  groups: FeatureGroup[];
   previewTitle: string;
   previewBadge: string;
-  previewRows: { k: string; v: string; active?: boolean }[];
+  groups: FeatureGroup[];
 }
 
 const APP_TABS: AppTabSpec[] = [
@@ -44,16 +50,8 @@ const APP_TABS: AppTabSpec[] = [
     id: 'home',
     label: 'Home',
     tagline: 'Safety dispatch, live acoustic tools, and an offline helper from the start screen.',
-    previewTitle: 'Home · Safety & Hearing Tools',
+    previewTitle: 'Interactive preview · Home',
     previewBadge: 'v2.1.1+5 · BLE + Telegram Ready',
-    previewRows: [
-      { k: 'Emergency SOS', v: 'Hold 1.5s · 5s confirm', active: true },
-      { k: 'Status links', v: 'Cap BLE · Telegram · Mic' },
-      { k: 'Live captions', v: 'English / Bengali · Read aloud' },
-      { k: 'Sound meter', v: 'dB estimate · FFT · Peak hold' },
-      { k: 'Alert monitor', v: 'Siren · Alarm · Doorbell · Baby cry' },
-      { k: 'Assistant', v: 'Offline rule-based helper' },
-    ],
     groups: [
       {
         heading: 'Home / safety',
@@ -80,14 +78,8 @@ const APP_TABS: AppTabSpec[] = [
     id: 'talk',
     label: 'Talk',
     tagline: 'Rapid visual communication without typing long messages in urgent moments.',
-    previewTitle: 'Talk · Phrase & Sentence Board',
+    previewTitle: 'Interactive preview · Talk',
     previewBadge: 'TTS + Circle Dispatch',
-    previewRows: [
-      { k: 'Categories', v: 'Needs · Feelings · Emergency', active: true },
-      { k: 'Sentence builder', v: 'Multi-card chain · Speak aloud' },
-      { k: 'Circle relay', v: 'Send directly via Telegram' },
-      { k: 'Custom library', v: 'Personal phrase cards' },
-    ],
     groups: [
       {
         heading: 'Talk board capabilities',
@@ -105,14 +97,8 @@ const APP_TABS: AppTabSpec[] = [
     id: 'sign',
     label: 'Sign',
     tagline: '230-sign ASL reference, animated avatar, quiz practice, and private on-device hand tracking.',
-    previewTitle: 'Sign · 230-Sign Library & Camera',
+    previewTitle: 'Interactive preview · Sign',
     previewBadge: 'On-Device MediaPipe · 0 Media Stored',
-    previewRows: [
-      { k: 'ASL library', v: '230 signs · 14 categories', active: true },
-      { k: 'Translation', v: 'Text -> Sign · Voice -> Sign' },
-      { k: 'Camera tracking', v: '21 landmarks · 22 static letters' },
-      { k: 'Storage policy', v: 'No photos or videos stored' },
-    ],
     groups: [
       {
         heading: 'Sign language library & learning',
@@ -137,14 +123,8 @@ const APP_TABS: AppTabSpec[] = [
     id: 'map',
     label: 'Map',
     tagline: 'Live GPS incident markers paired directly with the ESP32 BLE cap telemetry.',
-    previewTitle: 'Map · ESP32 BLE Cap & Compass',
+    previewTitle: 'Interactive preview · Map',
     previewBadge: 'Front · Back · Left · Right',
-    previewRows: [
-      { k: 'ESP32 BLE link', v: 'Live cap telemetry & battery', active: true },
-      { k: 'Sound compass', v: 'Front / back / left / right' },
-      { k: 'Hardware SOS', v: 'Trigger SOS directly from cap' },
-      { k: '3D view', v: 'Dedicated 3D sound-direction screen' },
-    ],
     groups: [
       {
         heading: 'Map & Bluetooth cap integration',
@@ -161,14 +141,8 @@ const APP_TABS: AppTabSpec[] = [
     id: 'circle',
     label: 'Circle',
     tagline: 'Trusted contacts, @cochleacapbot Telegram discovery, and offline-ready safety settings.',
-    previewTitle: 'Circle · Contacts & Preferences',
+    previewTitle: 'Interactive preview · Circle',
     previewBadge: 'Bot @cochleacapbot',
-    previewRows: [
-      { k: 'Medical profile', v: 'Name · Phone · Blood · Note', active: true },
-      { k: 'Telegram bot', v: '@cochleacapbot chat discovery' },
-      { k: 'Per-contact routing', v: 'SOS alerts · Talk-board messages' },
-      { k: 'Backup & logs', v: 'Weekly chart · Optional Firebase' },
-    ],
     groups: [
       {
         heading: 'Circle & settings',
@@ -184,6 +158,25 @@ const APP_TABS: AppTabSpec[] = [
   },
 ];
 
+const PHRASE_CHIPS = [
+  { cat: 'Needs', label: 'Please speak slowly' },
+  { cat: 'Needs', label: 'I use sign / text' },
+  { cat: 'Emergency', label: 'Call my primary contact' },
+  { cat: 'Emergency', label: 'Need medical help' },
+  { cat: 'Feelings', label: 'I am safe now' },
+];
+
+const SAMPLE_SIGNS = [
+  { word: 'Hello', hand: 'Open palm (B)', motion: 'Salute outward from forehead' },
+  { word: 'Help', hand: 'Thumbs-up on flat palm', motion: 'Both hands lift upward once' },
+  { word: 'Stop', hand: 'Flat blade hand', motion: 'Chops sharply onto open palm' },
+  { word: 'Emergency', hand: 'E handshape', motion: 'Rapid shake side-to-side' },
+  { word: 'Doctor', hand: 'D / M fingertips', motion: 'Tap inner wrist pulse point' },
+  { word: 'Water', hand: 'W three-finger shape', motion: 'Tap index finger twice at chin' },
+  { word: 'Safe', hand: 'Crossed S fists', motion: 'Uncross outward to chest level' },
+  { word: 'Thank You', hand: 'Flat hand', motion: 'Extend forward from chin' },
+];
+
 const LIMITATIONS = [
   { label: 'Camera tracking', detail: 'Static handshapes only; J, P, Q and Z not recognised; no motion or grammar.' },
   { label: 'Live captions', detail: 'Speech recognition quality depends on the phone’s built-in speech engine.' },
@@ -194,7 +187,40 @@ const LIMITATIONS = [
 
 export function CompanionAppSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const underlineRef = useRef<HTMLSpanElement>(null);
+  const panelBodyRef = useRef<HTMLDivElement>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const holdStartRef = useRef<number>(0);
+
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [sosStage, setSosStage] = useState<'idle' | 'holding' | 'countdown' | 'resolved'>('idle');
+  const [holdPct, setHoldPct] = useState(0);
+  const [countdownSec, setCountdownSec] = useState(5);
+
+  const [sentence, setSentence] = useState<string[]>(['Please speak slowly']);
+  const [signQuery, setSignQuery] = useState('');
+  const [selectedSignWord, setSelectedSignWord] = useState('Hello');
+
+  const [direction, setDirection] = useState<AlertDirection>('right');
+  const [primarySos, setPrimarySos] = useState(true);
+  const [primaryTalk, setPrimaryTalk] = useState(true);
+  const [backupSos, setBackupSos] = useState(true);
+  const [backupTalk, setBackupTalk] = useState(false);
+
+  useEffect(() => {
+    return subscribeUI((ui) => {
+      setDirection(ui.alertDirection);
+    });
+  }, []);
+
+  // Countdown tick for interactive SOS preview
+  useEffect(() => {
+    if (sosStage !== 'countdown') return;
+    if (countdownSec <= 0) return;
+    const t = window.setTimeout(() => setCountdownSec((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [sosStage, countdownSec]);
 
   useGSAP(
     () => {
@@ -226,7 +252,87 @@ export function CompanionAppSection() {
     { scope: sectionRef }
   );
 
+  // Smooth GSAP Flip active tab underline glider + entrance animation
+  useEffect(() => {
+    const bar = underlineRef.current;
+    const list = tabListRef.current;
+    if (bar && list) {
+      const targetTab = list.querySelector<HTMLElement>(`#tab-${activeTab}`);
+      if (targetTab && bar.parentElement !== targetTab) {
+        if (!scrollState.reducedMotion) {
+          const state = Flip.getState(bar);
+          targetTab.appendChild(bar);
+          Flip.from(state, { duration: 0.34, ease: 'power3.out' });
+        } else {
+          targetTab.appendChild(bar);
+        }
+      }
+    }
+
+    if (panelBodyRef.current && !scrollState.reducedMotion) {
+      gsap.fromTo(
+        panelBodyRef.current,
+        { opacity: 0.4, y: 8 },
+        { opacity: 1, y: 0, duration: 0.28, ease: 'power2.out' }
+      );
+    }
+  }, [activeTab]);
+
+  const startHold = () => {
+    if (sosStage === 'countdown') return;
+    setSosStage('holding');
+    holdStartRef.current = performance.now();
+    if (holdTimerRef.current) window.clearInterval(holdTimerRef.current);
+    holdTimerRef.current = window.setInterval(() => {
+      const elapsed = performance.now() - holdStartRef.current;
+      const pct = Math.min(100, Math.round((elapsed / 1500) * 100));
+      setHoldPct(pct);
+      if (pct >= 100) {
+        if (holdTimerRef.current) window.clearInterval(holdTimerRef.current);
+        holdTimerRef.current = null;
+        setCountdownSec(5);
+        setSosStage('countdown');
+      }
+    }, 30);
+  };
+
+  const cancelHold = () => {
+    if (holdTimerRef.current) {
+      window.clearInterval(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (sosStage === 'holding') {
+      setHoldPct(0);
+      setSosStage('idle');
+    }
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % APP_TABS.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + APP_TABS.length) % APP_TABS.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = APP_TABS.length - 1;
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const nextTab = APP_TABS[nextIdx];
+      setActiveTab(nextTab.id);
+      window.requestAnimationFrame(() => {
+        document.getElementById(`tab-${nextTab.id}`)?.focus();
+      });
+    }
+  };
+
   const currentTab = APP_TABS.find((t) => t.id === activeTab) ?? APP_TABS[0];
+  const filteredSigns = SAMPLE_SIGNS.filter((s) =>
+    s.word.toLowerCase().includes(signQuery.trim().toLowerCase())
+  );
+  const activeSign =
+    SAMPLE_SIGNS.find((s) => s.word === selectedSignWord) ?? filteredSigns[0] ?? SAMPLE_SIGNS[0];
+
+  const circumference = 2 * Math.PI * 26;
+  const ringOffset = circumference - (holdPct / 100) * circumference;
 
   return (
     <section
@@ -260,8 +366,9 @@ export function CompanionAppSection() {
           </div>
         </header>
 
-        {/* Five Main Tabs Navigation Bar */}
+        {/* WAI-ARIA APG Tabs Navigation Bar with Flip-Animated Underline */}
         <div
+          ref={tabListRef}
           className="app-reveal mt-12 grid grid-cols-5 border border-ink/15 bg-canvas"
           role="tablist"
           aria-label="Cochlea Cap v2.1.1+5 companion app tabs"
@@ -273,40 +380,51 @@ export function CompanionAppSection() {
                 key={tab.id}
                 type="button"
                 role="tab"
+                id={`tab-${tab.id}`}
+                tabIndex={selected ? 0 : -1}
                 aria-selected={selected}
                 aria-controls={`tabpanel-${tab.id}`}
-                id={`tab-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-start justify-between border-r border-ink/10 px-3 py-3.5 text-left transition-colors last:border-r-0 sm:px-5 sm:py-4 ${
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                className={`relative flex flex-col items-start justify-between border-r border-ink/10 px-3 py-3.5 text-left transition-colors last:border-r-0 sm:px-5 sm:py-4 ${
                   selected ? 'bg-raised' : 'hover:bg-raised/50'
                 }`}
               >
-                <span className="font-mono text-[10px] tabular-nums text-ink/40">
+                <span className="font-mono text-[10px] tabular-nums text-ink/65">
                   0{idx + 1}
                 </span>
                 <span
                   className={`mt-1 font-display text-[15px] font-medium tracking-[-0.02em] sm:text-[17px] ${
-                    selected ? 'text-accent' : 'text-ink/65'
+                    selected ? 'text-accent' : 'text-ink/75'
                   }`}
                 >
                   {tab.label}
                 </span>
+                {selected && (
+                  <span
+                    ref={underlineRef}
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-accent"
+                  />
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* Active Tab Inspector */}
+        {/* Active Tabpanel Inspector */}
         <div
+          ref={panelBodyRef}
           id={`tabpanel-${currentTab.id}`}
           role="tabpanel"
+          tabIndex={0}
           aria-labelledby={`tab-${currentTab.id}`}
           className="app-reveal grid grid-cols-1 gap-px border border-t-0 border-ink/15 bg-ink/10 lg:grid-cols-12"
         >
-          {/* Left Architectural Specimen Summary */}
+          {/* Left Interactive Simulator Specimen */}
           <div className="flex flex-col justify-between bg-raised p-6 md:p-8 lg:col-span-5">
             <div>
-              <div className="flex items-center justify-between gap-2 border-b border-ink/10 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-4">
                 <div className="flex items-center gap-2">
                   <LiveDot active />
                   <HudLabel>{currentTab.previewTitle}</HudLabel>
@@ -316,30 +434,298 @@ export function CompanionAppSection() {
                 </span>
               </div>
 
-              <p className="mt-5 font-display text-[20px] font-medium leading-[1.2] tracking-[-0.02em] text-pure">
+              <p className="mt-4 font-display text-[18px] font-medium leading-[1.25] tracking-[-0.02em] text-pure">
                 {currentTab.tagline}
               </p>
 
-              <dl className="mt-6 divide-y divide-ink/10 border border-ink/10 bg-canvas">
-                {currentTab.previewRows.map((row) => (
-                  <div
-                    key={row.k}
-                    className="flex items-baseline justify-between gap-4 px-4 py-3 text-[12.5px]"
-                  >
-                    <dt className="text-ink/50">{row.k}</dt>
-                    <dd
-                      className={`text-right font-mono text-[11.5px] ${
-                        row.active ? 'text-accent' : 'text-ink/85'
-                      }`}
-                    >
-                      {row.v}
-                    </dd>
+              {/* Tab-Specific Real Interactive UI Widget */}
+              <div className="mt-5 border border-ink/10 bg-canvas p-4">
+                {activeTab === 'home' && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <p className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink/65">
+                          Emergency SOS Dispatch
+                        </p>
+                        <p className="mt-1 text-[12.5px] text-ink/80">
+                          {sosStage === 'idle' && 'Hold 1.5s button (or activate below) to test SOS.'}
+                          {sosStage === 'holding' && `Holding ${holdPct}% — keep holding 1.5s...`}
+                          {sosStage === 'countdown' &&
+                            (countdownSec > 0
+                              ? `Confirming SOS in ${countdownSec}s...`
+                              : 'Telegram SOS dispatched (@cochleacapbot)')}
+                          {sosStage === 'resolved' && 'Sent “I AM SAFE” resolution to Circle.'}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onPointerDown={startHold}
+                        onPointerUp={cancelHold}
+                        onPointerLeave={cancelHold}
+                        onClick={() => {
+                          if (sosStage === 'idle') {
+                            setHoldPct(100);
+                            setCountdownSec(5);
+                            setSosStage('countdown');
+                          }
+                        }}
+                        aria-label="Test 1.5 second hold SOS countdown"
+                        className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-ink/20 bg-raised text-[11px] font-medium text-pure"
+                      >
+                        <svg
+                          viewBox="0 0 60 60"
+                          className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+                          aria-hidden="true"
+                        >
+                          <circle
+                            cx="30"
+                            cy="30"
+                            r="26"
+                            fill="none"
+                            stroke="rgba(47,179,128,0.2)"
+                            strokeWidth="2.5"
+                          />
+                          <circle
+                            cx="30"
+                            cy="30"
+                            r="26"
+                            fill="none"
+                            stroke="#2FB380"
+                            strokeWidth="2.5"
+                            strokeDasharray={circumference}
+                            strokeDashoffset={ringOffset}
+                          />
+                        </svg>
+                        <span className="font-mono text-[11px]">SOS</span>
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-3 text-[11.5px]">
+                      <span className="font-mono text-ink/65">
+                        Payload: GPS · Blood · Medical note
+                      </span>
+                      {sosStage === 'countdown' || sosStage === 'resolved' ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (sosStage === 'countdown') setSosStage('resolved');
+                            else {
+                              setSosStage('idle');
+                              setHoldPct(0);
+                            }
+                          }}
+                          className="rounded-full bg-accent px-3 py-1 font-mono text-[10.5px] font-medium text-canvas"
+                        >
+                          {sosStage === 'countdown' ? 'Send I AM SAFE' : 'Reset'}
+                        </button>
+                      ) : (
+                        <span className="font-mono text-[10.5px] text-accent">
+                          Cap + Telegram linked
+                        </span>
+                      )}
+                    </div>
                   </div>
-                ))}
-              </dl>
+                )}
+
+                {activeTab === 'talk' && (
+                  <div className="space-y-3.5">
+                    <div className="flex items-center justify-between border-b border-ink/10 pb-2.5">
+                      <HudLabel>Sentence preview</HudLabel>
+                      <button
+                        type="button"
+                        onClick={() => setSentence([])}
+                        className="font-mono text-[10.5px] text-ink/70 hover:text-pure"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                    <p
+                      className="min-h-[2.75rem] border border-ink/10 bg-raised px-3 py-2 text-[13px] text-pure"
+                      aria-live="polite"
+                    >
+                      {sentence.length > 0 ? sentence.join(' · ') : 'Tap phrase cards below to compose...'}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PHRASE_CHIPS.map((c) => (
+                        <button
+                          key={c.label}
+                          type="button"
+                          onClick={() => setSentence((prev) => [...prev.slice(-3), c.label])}
+                          className="rounded-full border border-ink/20 px-2.5 py-1 text-[11px] text-ink/85 transition-colors hover:border-accent hover:text-pure"
+                        >
+                          + {c.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'sign' && (
+                  <div className="space-y-3">
+                    <div>
+                      <label htmlFor="asl-filter" className="font-mono text-[10.5px] text-ink/70">
+                        Search 230-sign ASL preview (8 sample cards)
+                      </label>
+                      <input
+                        id="asl-filter"
+                        type="search"
+                        value={signQuery}
+                        onChange={(e) => setSignQuery(e.target.value)}
+                        placeholder="Search Hello, Help, Stop, Safe..."
+                        className="mt-1.5 w-full border border-ink/15 bg-raised px-3 py-1.5 text-[12.5px] text-pure placeholder:text-ink/50"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {filteredSigns.map((s) => (
+                        <button
+                          key={s.word}
+                          type="button"
+                          onClick={() => setSelectedSignWord(s.word)}
+                          aria-pressed={activeSign.word === s.word}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                            activeSign.word === s.word
+                              ? 'bg-pure text-canvas'
+                              : 'border border-ink/15 text-ink/75 hover:text-pure'
+                          }`}
+                        >
+                          {s.word}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-between gap-4 border-t border-ink/10 pt-3">
+                      <div>
+                        <p className="font-display text-[15px] font-medium text-pure">
+                          {activeSign.word}
+                        </p>
+                        <p className="text-[11.5px] text-accent">{activeSign.hand}</p>
+                        <p className="mt-0.5 text-[11.5px] text-ink/75">{activeSign.motion}</p>
+                      </div>
+                      {/* Minimal 21-landmark hand tracking wireframe */}
+                      <svg
+                        width="56"
+                        height="56"
+                        viewBox="0 0 64 64"
+                        fill="none"
+                        aria-label="21-landmark on-device hand tracking wireframe schematic"
+                        className="shrink-0"
+                      >
+                        <polyline points="32,54 22,42 18,22" stroke="#2FB380" strokeWidth="1.2" />
+                        <polyline points="32,54 28,36 28,12" stroke="#2FB380" strokeWidth="1.2" />
+                        <polyline points="32,54 36,36 37,10" stroke="#2FB380" strokeWidth="1.2" />
+                        <polyline points="32,54 44,38 46,16" stroke="#2FB380" strokeWidth="1.2" />
+                        <polyline points="32,54 48,44 54,32" stroke="#2FB380" strokeWidth="1.2" />
+                        {[
+                          [32, 54], [22, 42], [18, 22], [28, 36], [28, 12],
+                          [36, 36], [37, 10], [44, 38], [46, 16], [48, 44], [54, 32],
+                        ].map(([cx, cy], idx) => (
+                          <circle key={idx} cx={cx} cy={cy} r="2" fill="#FFFFFF" />
+                        ))}
+                      </svg>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'map' && (
+                  <div className="space-y-3.5">
+                    <div className="flex items-center justify-between text-[11.5px]">
+                      <span className="font-mono text-ink/70">ESP32 BLE · Connected</span>
+                      <span className="font-mono text-accent">Battery 88%</span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1" role="group" aria-label="Companion map compass direction">
+                      {(['front', 'right', 'back', 'left'] as AlertDirection[]).map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => setAlertDirection(d)}
+                          aria-pressed={direction === d}
+                          className={`rounded-[2px] border px-2 py-1.5 font-mono text-[11px] uppercase transition-colors ${
+                            direction === d
+                              ? 'border-accent bg-accent text-canvas'
+                              : 'border-ink/15 text-ink/75 hover:text-pure'
+                          }`}
+                        >
+                          {d === 'back' ? 'Behind' : d}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-between border-t border-ink/10 pt-2.5 font-mono text-[11px] text-ink/75">
+                      <span>Saved SOS marker: 23.7808° N, 90.4192° E</span>
+                      <span className="text-accent">3D screen ready</span>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'circle' && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between border-b border-ink/10 pb-2 text-[11.5px]">
+                      <span className="text-pure font-medium">Primary guardian · Telegram</span>
+                      <span className="font-mono text-accent">@cochleacapbot</span>
+                    </div>
+                    <div className="space-y-2 text-[12px]">
+                      <div className="flex items-center justify-between">
+                        <span className="text-ink/80">Primary: Receive SOS alerts</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={primarySos}
+                          onClick={() => setPrimarySos((v) => !v)}
+                          className={`rounded-full px-2.5 py-0.5 font-mono text-[10.5px] ${
+                            primarySos ? 'bg-accent text-canvas' : 'border border-ink/20 text-ink/70'
+                          }`}
+                        >
+                          {primarySos ? 'ON' : 'OFF'}
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-ink/80">Primary: Receive talk-board</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={primaryTalk}
+                          onClick={() => setPrimaryTalk((v) => !v)}
+                          className={`rounded-full px-2.5 py-0.5 font-mono text-[10.5px] ${
+                            primaryTalk ? 'bg-accent text-canvas' : 'border border-ink/20 text-ink/70'
+                          }`}
+                        >
+                          {primaryTalk ? 'ON' : 'OFF'}
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-ink/80">Backup: Receive SOS alerts</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={backupSos}
+                          onClick={() => setBackupSos((v) => !v)}
+                          className={`rounded-full px-2.5 py-0.5 font-mono text-[10.5px] ${
+                            backupSos ? 'bg-accent text-canvas' : 'border border-ink/20 text-ink/70'
+                          }`}
+                        >
+                          {backupSos ? 'ON' : 'OFF'}
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-ink/80">Backup: Receive talk-board</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={backupTalk}
+                          onClick={() => setBackupTalk((v) => !v)}
+                          className={`rounded-full px-2.5 py-0.5 font-mono text-[10.5px] ${
+                            backupTalk ? 'bg-accent text-canvas' : 'border border-ink/20 text-ink/70'
+                          }`}
+                        >
+                          {backupTalk ? 'ON' : 'OFF'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="mt-6 flex items-center justify-between border-t border-ink/10 pt-4 text-[11.5px] text-ink/45">
+            <div className="mt-6 flex items-center justify-between border-t border-ink/10 pt-4 text-[11.5px] text-ink/65">
               <span>Cochlea Cap v2.1.1+5</span>
               <span className="font-mono">Offline-capable safety core</span>
             </div>
@@ -356,7 +742,7 @@ export function CompanionAppSection() {
                       <li key={item} className={`flex items-start gap-3 ${bodyM}`}>
                         <span
                           aria-hidden="true"
-                          className="mt-[9px] h-[4px] w-[4px] shrink-0 rounded-full bg-ink/40"
+                          className="mt-[9px] h-[4px] w-[4px] shrink-0 rounded-full bg-ink/50"
                         />
                         <span>{item}</span>
                       </li>
@@ -372,7 +758,7 @@ export function CompanionAppSection() {
         <div className="app-reveal mt-10 border border-ink/10 bg-raised p-6 md:p-8">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink/10 pb-4">
             <HudLabel>Current limitations (v2.1.1+5)</HudLabel>
-            <span className="text-[12px] text-ink/50">
+            <span className="text-[12px] text-ink/65">
               Stated clearly so users know what each tool can and cannot guarantee today.
             </span>
           </div>
@@ -383,7 +769,7 @@ export function CompanionAppSection() {
                 <dt className="font-mono text-[11px] uppercase tracking-[0.06em] text-pure">
                   {lim.label}
                 </dt>
-                <dd className="mt-1.5 text-[13px] leading-relaxed text-ink/60">
+                <dd className="mt-1.5 text-[13px] leading-relaxed text-ink/75">
                   {lim.detail}
                 </dd>
               </div>

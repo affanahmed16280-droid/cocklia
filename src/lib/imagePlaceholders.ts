@@ -1,0 +1,3 @@
+// Auto-generated tiny base64 WebP blur placeholders for progressive story photography.
+export const DEAF_VISUAL_BLUR_DATA_URL = 'data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAABQAgCdASoQAAsAAsBIJaACdAYubq3m2m31uCgA/vJ6j0yHql4GZ9u657ytH5s5PcWVqt9zfVly/0Ymw7aKAdBJtsIt7vNBUGf+nPTnO+sM//+Sp2CwhrNn0JSGz2r6Mua3FiVqh8WSF6+4AAA=';
+export const COCHLEAR_IMPLANT_BLUR_DATA_URL = 'data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAAAQAgCdASoQAAsAAsBIJZgCdAYsjzWrWMEwAOJ/TATwzNB/Luj7ZzEwoP/E0cLSWkX9tJpEVXgY+UhLb0O/WTO8xF56Aelfr2gktHEyUBqFS1fn7JLnVvbz1n0U/gHXclFwvsr82zGx//4gwxl266tbit04FV8Ul5Nl4gAA';

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import { scrollState } from '@/lib/scrollStore';
 
 interface MagneticButtonProps {
@@ -25,21 +26,40 @@ export function MagneticButton({
   type = 'button',
 }: MagneticButtonProps) {
   const ref = useRef<HTMLAnchorElement & HTMLButtonElement>(null);
+  const xToRef = useRef<gsap.QuickToFunc | null>(null);
+  const yToRef = useRef<gsap.QuickToFunc | null>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const ctx = gsap.context(() => {
+      xToRef.current = gsap.quickTo(el, 'x', { duration: 0.45, ease: 'power3.out' });
+      yToRef.current = gsap.quickTo(el, 'y', { duration: 0.45, ease: 'power3.out' });
+    }, el);
+
+    return () => {
+      xToRef.current = null;
+      yToRef.current = null;
+      ctx.revert();
+    };
+  }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (scrollState.reducedMotion || e.pointerType !== 'mouse' || !ref.current) return;
     const rect = ref.current.getBoundingClientRect();
-    const dx = ((e.clientX - rect.left) / rect.width - 0.5) * 10;
-    const dy = ((e.clientY - rect.top) / rect.height - 0.5) * 10;
-    ref.current.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    const dx = ((e.clientX - rect.left) / rect.width - 0.5) * 11;
+    const dy = ((e.clientY - rect.top) / rect.height - 0.5) * 11;
+    xToRef.current?.(dx);
+    yToRef.current?.(dy);
   };
 
   const handlePointerLeave = () => {
-    if (!ref.current) return;
-    ref.current.style.transform = 'translate3d(0px, 0px, 0)';
+    xToRef.current?.(0);
+    yToRef.current?.(0);
   };
 
-  const baseClass = `inline-flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${className}`;
+  const baseClass = `inline-flex items-center justify-center will-change-transform ${className}`;
 
   if (href) {
     return (

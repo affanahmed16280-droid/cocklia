@@ -2,7 +2,9 @@ export type AlertDirection = 'right' | 'back' | 'left' | 'front';
 
 export interface ScrollState {
   progress: number;
+  velocity: number;
   section: number;
+  azimuth: number;
   reducedMotion: boolean;
 }
 
@@ -10,15 +12,33 @@ export interface UIState {
   section: number;
   hiwStep: number;
   alertDirection: AlertDirection;
+  azimuth: number;
   loadingProgress: number;
   isLoaded: boolean;
   scrollProgress: number;
   motionPaused: boolean;
 }
 
+const DIRECTION_AZIMUTH: Record<AlertDirection, number> = {
+  front: 0,
+  right: 90,
+  back: 180,
+  left: 270,
+};
+
+export function azimuthToDirection(deg: number): AlertDirection {
+  const norm = ((Math.round(deg) % 360) + 360) % 360;
+  if (norm < 45 || norm >= 315) return 'front';
+  if (norm < 135) return 'right';
+  if (norm < 225) return 'back';
+  return 'left';
+}
+
 export const scrollState: ScrollState = {
   progress: 0,
+  velocity: 0,
   section: 0,
+  azimuth: 90,
   reducedMotion: false,
 };
 
@@ -26,6 +46,7 @@ const uiState: UIState = {
   section: 0,
   hiwStep: 0,
   alertDirection: 'right',
+  azimuth: 90,
   loadingProgress: 40,
   isLoaded: false,
   scrollProgress: 0,
@@ -69,7 +90,21 @@ export function setUIHiwStep(step: number) {
 }
 
 export function setAlertDirection(dir: AlertDirection) {
-  if (uiState.alertDirection !== dir) {
+  const az = DIRECTION_AZIMUTH[dir];
+  scrollState.azimuth = az;
+  if (uiState.alertDirection !== dir || uiState.azimuth !== az) {
+    uiState.alertDirection = dir;
+    uiState.azimuth = az;
+    emitUI();
+  }
+}
+
+export function setAlertAzimuth(deg: number) {
+  const norm = ((Math.round(deg) % 360) + 360) % 360;
+  const dir = azimuthToDirection(norm);
+  scrollState.azimuth = norm;
+  if (uiState.azimuth !== norm || uiState.alertDirection !== dir) {
+    uiState.azimuth = norm;
     uiState.alertDirection = dir;
     emitUI();
   }

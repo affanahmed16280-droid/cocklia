@@ -73,31 +73,36 @@ export function HeroSection() {
         delay: 0.34,
       });
 
-      gsap.to('.hero-video-wrap', {
-        scale: 1.1,
-        yPercent: 12,
-        ease: 'none',
-        immediateRender: false,
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.5,
-        },
+      const mm = gsap.matchMedia();
+      mm.add('(min-width: 768px)', () => {
+        gsap.to('.hero-video-wrap', {
+          scale: 1.1,
+          yPercent: 12,
+          ease: 'none',
+          immediateRender: false,
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.5,
+          },
+        });
+
+        gsap.to('.hero-copy', {
+          y: -40,
+          opacity: 0.25,
+          ease: 'none',
+          immediateRender: false,
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.5,
+          },
+        });
       });
 
-      gsap.to('.hero-copy', {
-        y: -40,
-        opacity: 0.25,
-        ease: 'none',
-        immediateRender: false,
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.5,
-        },
-      });
+      return () => mm.revert();
     },
     { scope: sectionRef }
   );
@@ -115,6 +120,7 @@ export function HeroSection() {
           <CinemaVideo
             src="/assets/video/hero-studio.mp4"
             poster="/assets/video/hero-poster.webp"
+            sizes="100vw"
             alt="Cochlea Cap with INMP441 MEMS microphone array and companion haptic wristband in dark studio"
             objectPosition="66% 52%"
             priority
@@ -134,6 +140,7 @@ export function HeroSection() {
           <CinemaVideo
             src="/assets/video/hero-studio.mp4"
             poster="/assets/video/hero-poster.webp"
+            sizes="(max-width: 767px) 92vw, 100vw"
             alt="Cochlea Cap with INMP441 MEMS microphone array and companion haptic wristband"
             objectPosition="64% 52%"
             priority
@@ -212,10 +219,10 @@ export function HeroSection() {
             className="pointer-events-none hidden shrink-0 items-center gap-3 md:flex"
             aria-hidden="true"
           >
-            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/45">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/65">
               Scroll
             </span>
-            <div className="relative h-8 w-px overflow-hidden bg-ink/15">
+            <div className="relative h-8 w-px overflow-hidden bg-ink/20">
               <div className="absolute inset-0 bg-accent animate-[scroll-cue_2.2s_ease-in-out_infinite]" />
             </div>
           </div>

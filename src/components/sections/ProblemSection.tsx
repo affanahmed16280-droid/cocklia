@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
+import Image from 'next/image';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -12,13 +13,27 @@ import {
   HudLabel,
   SectionLabel,
 } from '@/components/ui/primitives';
+import {
+  COCHLEAR_IMPLANT_BLUR_DATA_URL,
+  DEAF_VISUAL_BLUR_DATA_URL,
+} from '@/lib/imagePlaceholders';
 import { scrollState, setUISection } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
+type SchematicMode = 'vision' | 'cochlea';
+
+const SENSOR_NODES = [
+  { id: 'M1', cx: 180, cy: 50 },
+  { id: 'M2', cx: 258, cy: 128 },
+  { id: 'M3', cx: 180, cy: 206 },
+  { id: 'M4', cx: 102, cy: 128 },
+];
+
 export function ProblemSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const count70Ref = useRef<HTMLSpanElement>(null);
+  const [schematicMode, setSchematicMode] = useState<SchematicMode>('vision');
 
   useGSAP(
     () => {
@@ -78,6 +93,25 @@ export function ProblemSection() {
         }
       );
 
+      // GSAP ScrollTrigger SVG path-draw choreography on the 360° schematic
+      const drawEls = sectionRef.current.querySelectorAll<SVGGeometryElement>('.prob-draw');
+      drawEls.forEach((el) => {
+        const len = el.getTotalLength ? el.getTotalLength() : 260;
+        gsap.set(el, { strokeDasharray: len, strokeDashoffset: len });
+      });
+
+      gsap.to('.prob-draw', {
+        strokeDashoffset: 0,
+        duration: 1.15,
+        stagger: 0.14,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '.prob-schematic',
+          start: 'top 80%',
+          once: true,
+        },
+      });
+
       const counter70 = { val: 0 };
       gsap.to(counter70, {
         val: 70,
@@ -97,6 +131,27 @@ export function ProblemSection() {
     },
     { scope: sectionRef }
   );
+
+  useGSAP(
+    () => {
+      if (!sectionRef.current || scrollState.reducedMotion) return;
+      if (schematicMode === 'cochlea') {
+        gsap.fromTo(
+          '.prob-haptic-ring',
+          { opacity: 0, scale: 0.86, transformOrigin: '180px 128px' },
+          { opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out' }
+        );
+        gsap.fromTo(
+          '.prob-sensor-node',
+          { opacity: 0, scale: 0, transformOrigin: 'center center' },
+          { opacity: 1, scale: 1, duration: 0.4, stagger: 0.06, ease: 'back.out(1.6)' }
+        );
+      }
+    },
+    { scope: sectionRef, dependencies: [schematicMode] }
+  );
+
+  const isCochlea = schematicMode === 'cochlea';
 
   return (
     <section
@@ -134,21 +189,25 @@ export function ProblemSection() {
             <div>
               <div className="flex items-center justify-between gap-4 border-b border-ink/10 pb-4">
                 <HudLabel>What is already strong</HudLabel>
-                <HudLabel className="text-ink/70">Forward ~120°</HudLabel>
+                <HudLabel className="text-ink/80">Forward ~120°</HudLabel>
               </div>
 
               <figure className="mt-6 max-w-[460px]">
-                <div className="aspect-[3/2] overflow-hidden border border-ink/10 bg-canvas">
-                  <img
+                <div className="relative aspect-[3/2] overflow-hidden border border-ink/10 bg-canvas">
+                  <Image
                     src="/assets/story/deaf-visual-communication.jpg"
                     alt="A deaf girl smiling while conversing fluently in sign language, illustrating focused forward visual attention."
                     width={547}
                     height={365}
+                    sizes="(max-width: 1024px) 100vw, 460px"
+                    quality={78}
                     loading="lazy"
+                    placeholder="blur"
+                    blurDataURL={DEAF_VISUAL_BLUR_DATA_URL}
                     className="h-full w-full object-cover object-center contrast-[1.03] brightness-[0.93] saturate-[0.82]"
                   />
                 </div>
-                <figcaption className="mt-3 text-[12.5px] leading-relaxed text-ink/50">
+                <figcaption className="mt-3 text-[12.5px] leading-relaxed text-ink/65">
                   Forward visual attention, sign language, and lip-reading.
                 </figcaption>
               </figure>
@@ -164,65 +223,115 @@ export function ProblemSection() {
             </div>
 
             <div className="mt-8 flex items-center justify-between border-t border-ink/10 pt-4 text-[12.5px]">
-              <span className="text-ink/50">Forward visual field</span>
+              <span className="text-ink/65">Forward visual field</span>
               <span className="font-mono text-[11.5px] text-ink tabular-nums">
                 Covered reliably by sight
               </span>
             </div>
           </article>
 
-          {/* Column 2: Where the physical limit begins */}
+          {/* Column 2: Where the physical limit begins (+ interactive Cochlea 360° toggle) */}
           <article className="prob-reveal flex flex-col justify-between bg-raised p-7 md:p-10">
             <div>
-              <div className="flex items-center justify-between gap-4 border-b border-ink/10 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
                 <HudLabel>Where the limit begins</HudLabel>
-                <HudLabel className="text-accent">Behind, left &amp; right ~240°</HudLabel>
+                <div
+                  className="inline-flex rounded-full border border-ink/15 bg-canvas p-0.5"
+                  role="group"
+                  aria-label="Field of awareness comparison mode"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSchematicMode('vision')}
+                    aria-pressed={!isCochlea}
+                    className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                      !isCochlea ? 'bg-pure text-canvas' : 'text-ink/70 hover:text-pure'
+                    }`}
+                  >
+                    Vision only (~120°)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSchematicMode('cochlea')}
+                    aria-pressed={isCochlea}
+                    className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                      isCochlea ? 'bg-accent text-canvas' : 'text-ink/70 hover:text-pure'
+                    }`}
+                  >
+                    With Cochlea Cap (360°)
+                  </button>
+                </div>
               </div>
 
               {/* Clean Architectural Top-Down 360° Field-of-View Schematic */}
-              <figure className="mt-6 max-w-[460px]">
+              <figure className="prob-schematic mt-6 max-w-[460px]">
                 <div className="flex aspect-[3/2] items-center justify-center border border-ink/10 bg-canvas p-4">
                   <svg
                     viewBox="0 0 360 240"
                     className="h-full w-full"
                     role="img"
-                    aria-label="Top-down spatial awareness diagram showing approximately 120 degrees covered forward by vision, and approximately 240 degrees behind, left, and right outside direct line of sight."
+                    aria-label={
+                      isCochlea
+                        ? 'Top-down diagram showing 120 degrees covered by vision plus full 360-degree haptic coverage delivered by four INMP441 MEMS sensors on Cochlea Cap.'
+                        : 'Top-down spatial awareness diagram showing approximately 120 degrees covered forward by vision, and approximately 240 degrees behind, left, and right outside direct line of sight.'
+                    }
                   >
-                    {/* Outer 360 blind zone dashed circle */}
+                    {/* Outer 360 perimeter */}
                     <circle
                       cx="180"
                       cy="128"
                       r="78"
                       fill="none"
-                      stroke="rgba(245, 244, 240, 0.2)"
+                      stroke={isCochlea ? 'rgba(47, 179, 128, 0.25)' : 'rgba(245, 244, 240, 0.24)'}
                       strokeWidth="1.2"
-                      strokeDasharray="4 4"
+                      strokeDasharray={isCochlea ? 'none' : '4 4'}
                     />
                     <circle
                       cx="180"
                       cy="128"
                       r="44"
                       fill="none"
-                      stroke="rgba(245, 244, 240, 0.08)"
+                      stroke="rgba(245, 244, 240, 0.12)"
                       strokeWidth="1"
                     />
+
+                    {/* Full 360° emerald touch coverage ring when toggled */}
+                    {isCochlea && (
+                      <g className="prob-haptic-ring">
+                        <circle
+                          cx="180"
+                          cy="128"
+                          r="78"
+                          fill="rgba(47, 179, 128, 0.07)"
+                          stroke="#2FB380"
+                          strokeWidth="1.8"
+                        />
+                        {SENSOR_NODES.map((n) => (
+                          <g key={n.id} className="prob-sensor-node">
+                            <circle cx={n.cx} cy={n.cy} r="4.5" fill="#2FB380" />
+                            <circle cx={n.cx} cy={n.cy} r="8" stroke="#2FB380" strokeOpacity="0.4" strokeWidth="1" />
+                          </g>
+                        ))}
+                      </g>
+                    )}
 
                     {/* Forward ~120° visual cone pointing upward */}
                     <path
                       d="M 180 128 L 112.4 89 A 78 78 0 0 1 247.6 89 Z"
                       fill="rgba(245, 244, 240, 0.1)"
-                      stroke="rgba(245, 244, 240, 0.65)"
+                      stroke="rgba(245, 244, 240, 0.72)"
                       strokeWidth="1.2"
+                      className="prob-draw"
                     />
 
-                    {/* Incoming unperceived traffic sound arcs from behind-right */}
+                    {/* Incoming traffic sound arcs from behind-right */}
                     <path
                       d="M 256 172 A 86 86 0 0 1 224 202"
                       fill="none"
                       stroke="#2FB380"
                       strokeWidth="1.8"
                       strokeLinecap="round"
-                      className="animate-[wave-pulse_2.4s_ease-in-out_infinite]"
+                      className="prob-draw animate-[wave-pulse_2.4s_ease-in-out_infinite]"
                       style={{ animationDelay: '0s' }}
                     />
                     <path
@@ -230,9 +339,9 @@ export function ProblemSection() {
                       fill="none"
                       stroke="#2FB380"
                       strokeWidth="1.3"
-                      strokeOpacity="0.65"
+                      strokeOpacity="0.7"
                       strokeLinecap="round"
-                      className="animate-[wave-pulse_2.4s_ease-in-out_infinite]"
+                      className="prob-draw animate-[wave-pulse_2.4s_ease-in-out_infinite]"
                       style={{ animationDelay: '0.35s' }}
                     />
                     <path
@@ -240,7 +349,7 @@ export function ProblemSection() {
                       fill="none"
                       stroke="#2FB380"
                       strokeWidth="1"
-                      strokeOpacity="0.35"
+                      strokeOpacity="0.45"
                       strokeLinecap="round"
                       className="animate-[wave-pulse_2.4s_ease-in-out_infinite]"
                       style={{ animationDelay: '0.7s' }}
@@ -248,12 +357,9 @@ export function ProblemSection() {
 
                     {/* Person center marker */}
                     <circle cx="180" cy="128" r="6" fill="#FFFFFF" />
-                    <path
-                      d="M 180 116 L 176 122 L 184 122 Z"
-                      fill="#FFFFFF"
-                    />
+                    <path d="M 180 116 L 176 122 L 184 122 Z" fill="#FFFFFF" />
 
-                    {/* Labels */}
+                    {/* Contrast-verified SVG labels */}
                     <text
                       x="180"
                       y="32"
@@ -265,20 +371,20 @@ export function ProblemSection() {
                       VISION · ~120° AHEAD
                     </text>
                     <text
-                      x="64"
+                      x="58"
                       y="132"
                       textAnchor="middle"
-                      fill="rgba(245,244,240,0.45)"
+                      fill="rgba(245,244,240,0.68)"
                       fontSize="10"
                       fontFamily="var(--font-mono), monospace"
                     >
                       LEFT
                     </text>
                     <text
-                      x="296"
+                      x="302"
                       y="132"
                       textAnchor="middle"
-                      fill="rgba(245,244,240,0.45)"
+                      fill="rgba(245,244,240,0.68)"
                       fontSize="10"
                       fontFamily="var(--font-mono), monospace"
                     >
@@ -288,16 +394,18 @@ export function ProblemSection() {
                       x="180"
                       y="224"
                       textAnchor="middle"
-                      fill="rgba(245,244,240,0.45)"
+                      fill={isCochlea ? '#2FB380' : 'rgba(245,244,240,0.68)'}
                       fontSize="10"
                       fontFamily="var(--font-mono), monospace"
                     >
-                      BEHIND · NO VISUAL CUE
+                      {isCochlea ? '360° TOUCH · COVERED < 1 s' : 'BEHIND · NO VISUAL CUE'}
                     </text>
                   </svg>
                 </div>
-                <figcaption className="mt-3 text-[12.5px] leading-relaxed text-ink/50">
-                  Vision stops at peripheral edges; traffic approaches across 360°.
+                <figcaption className="mt-3 text-[12.5px] leading-relaxed text-ink/65" aria-live="polite">
+                  {isCochlea
+                    ? 'Four INMP441 sensors + on-device TinyML map rear and lateral sounds above 95 dB to wrist vibration.'
+                    : 'Vision stops at peripheral edges; traffic approaches across 360°.'}
                 </figcaption>
               </figure>
 
@@ -313,9 +421,9 @@ export function ProblemSection() {
             </div>
 
             <div className="mt-8 flex items-center justify-between border-t border-ink/10 pt-4 text-[12.5px]">
-              <span className="text-ink/50">Behind, left &amp; right</span>
+              <span className="text-ink/65">Behind, left &amp; right</span>
               <span className="font-mono text-[11.5px] text-accent tabular-nums">
-                Outside line of sight
+                {isCochlea ? 'Covered by wrist touch' : 'Outside line of sight'}
               </span>
             </div>
           </article>
@@ -331,10 +439,10 @@ export function ProblemSection() {
             <div className="my-8">
               <p className="font-display text-[clamp(3.4rem,6vw,5.4rem)] font-medium leading-[0.88] tracking-tightest text-pure tabular-nums">
                 <span ref={count70Ref}>70</span>
-                <span className="text-ink/45">M</span>
+                <span className="text-ink/55">M</span>
               </p>
             </div>
-            <p className="text-[14.5px] leading-relaxed text-ink/65 md:text-[15.5px]">
+            <p className="text-[14.5px] leading-relaxed text-ink/75 md:text-[15.5px]">
               70 million people worldwide are deaf or severely hard of hearing, navigating daily
               environments built around sound.
             </p>
@@ -346,24 +454,28 @@ export function ProblemSection() {
               <p className="font-display text-[clamp(2.6rem,4.6vw,4.1rem)] font-medium leading-[0.92] tracking-tightest text-pure tabular-nums">
                 ≈ 1 Cr 23L
               </p>
-              <p className="mt-2 font-mono text-[11.5px] text-ink/60">
+              <p className="mt-2 font-mono text-[11.5px] text-ink/70">
                 ≈ 1 crore 23 lakh BDT minimum
               </p>
 
               <div className="mt-5 max-w-[320px] overflow-hidden border border-ink/10 bg-canvas">
-                <div className="aspect-[16/10] w-full overflow-hidden">
-                  <img
+                <div className="relative aspect-[16/10] w-full overflow-hidden">
+                  <Image
                     src="/assets/story/cochlear-implant-context.webp"
                     alt="A child wearing a cochlear implant focusing forward during guided speech practice."
                     width={650}
                     height={442}
+                    sizes="(max-width: 1024px) 100vw, 320px"
+                    quality={78}
                     loading="lazy"
+                    placeholder="blur"
+                    blurDataURL={COCHLEAR_IMPLANT_BLUR_DATA_URL}
                     className="h-full w-full object-cover object-center contrast-[1.03] brightness-[0.92] saturate-[0.8]"
                   />
                 </div>
               </div>
             </div>
-            <p className="text-[14.5px] leading-relaxed text-ink/65 md:text-[15.5px]">
+            <p className="text-[14.5px] leading-relaxed text-ink/75 md:text-[15.5px]">
               The minimum cost of a cochlear implant, alongside{' '}
               <strong className="font-medium text-pure">highly invasive neurosurgery</strong>.
             </p>
@@ -376,7 +488,7 @@ export function ProblemSection() {
                 Out of reach
               </p>
             </div>
-            <p className="text-[14.5px] leading-relaxed text-ink/65 md:text-[15.5px]">
+            <p className="text-[14.5px] leading-relaxed text-ink/75 md:text-[15.5px]">
               Most people cannot access this surgical path — leaving everyday directional street
               safety unresolved for millions.
             </p>
