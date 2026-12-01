@@ -6,11 +6,8 @@ export interface ScrollState {
   section: number;
   hiwProgress: number;
   engProgress: number;
-  pointer: { x: number; y: number };
   hoveredPart: HardwarePart;
   alertDirection: AlertDirection;
-  inspectMode: boolean;
-  inspectExploded: boolean;
   reducedMotion: boolean;
 }
 
@@ -18,8 +15,6 @@ export interface UIState {
   section: number;
   hiwStep: number;
   alertDirection: AlertDirection;
-  inspectMode: boolean;
-  inspectExploded: boolean;
   hoveredPart: HardwarePart;
   loadingProgress: number;
   isLoaded: boolean;
@@ -27,7 +22,7 @@ export interface UIState {
 }
 
 /**
- * Mutable singleton store read inside R3F useFrame() at 60+ FPS
+ * Mutable singleton store read inside the canvas animation tick at 60+ FPS
  * without triggering React tree re-renders during scroll.
  */
 export const scrollState: ScrollState = {
@@ -35,11 +30,8 @@ export const scrollState: ScrollState = {
   section: 0,
   hiwProgress: 0,
   engProgress: 0,
-  pointer: { x: 0, y: 0 },
   hoveredPart: null,
   alertDirection: 'right',
-  inspectMode: false,
-  inspectExploded: false,
   reducedMotion: false,
 };
 
@@ -47,8 +39,6 @@ const uiState: UIState = {
   section: 0,
   hiwStep: 0,
   alertDirection: 'right',
-  inspectMode: false,
-  inspectExploded: false,
   hoveredPart: null,
   loadingProgress: 0,
   isLoaded: false,
@@ -95,28 +85,6 @@ export function setAlertDirection(dir: AlertDirection) {
   scrollState.alertDirection = dir;
   if (uiState.alertDirection !== dir) {
     uiState.alertDirection = dir;
-    emitUI();
-  }
-}
-
-export function setInspectMode(active: boolean) {
-  scrollState.inspectMode = active;
-  let changed = uiState.inspectMode !== active;
-  uiState.inspectMode = active;
-  if (!active && (scrollState.inspectExploded || uiState.inspectExploded)) {
-    scrollState.inspectExploded = false;
-    uiState.inspectExploded = false;
-    changed = true;
-  }
-  if (changed) {
-    emitUI();
-  }
-}
-
-export function setInspectExploded(exploded: boolean) {
-  scrollState.inspectExploded = exploded;
-  if (uiState.inspectExploded !== exploded) {
-    uiState.inspectExploded = exploded;
     emitUI();
   }
 }

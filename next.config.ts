@@ -6,7 +6,6 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: false,
   },
-  transpilePackages: ['three'],
   async redirects() {
     return [
       {

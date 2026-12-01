@@ -2,12 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useSmoothScroll } from './SmoothScrollProvider';
-import {
-  scrollState,
-  setInspectExploded,
-  setInspectMode,
-  subscribeUI,
-} from '@/lib/scrollStore';
+import { scrollState, subscribeUI } from '@/lib/scrollStore';
 
 const SECTIONS = [
   { id: '#hero', num: '01', label: 'Overview' },
@@ -23,16 +18,12 @@ export function QuietHud() {
   const { scrollTo } = useSmoothScroll();
   const railRef = useRef<HTMLDivElement>(null);
   const [activeSection, setActiveSection] = useState(0);
-  const [inspectMode, setLocalInspect] = useState(false);
-  const [inspectExploded, setLocalExploded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const unsub = subscribeUI((ui) => {
       setActiveSection(ui.section);
-      setLocalInspect(ui.inspectMode);
-      setLocalExploded(ui.inspectExploded);
     });
 
     const onScroll = () => {
@@ -49,7 +40,6 @@ export function QuietHud() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMenuOpen(false);
-        setInspectMode(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -71,7 +61,6 @@ export function QuietHud() {
   const handleLink = (e: React.MouseEvent, target: string) => {
     e.preventDefault();
     setMenuOpen(false);
-    setInspectMode(false);
     scrollTo(target);
   };
 
@@ -82,9 +71,7 @@ export function QuietHud() {
       {/* Minimal Top Navigation */}
       <header
         className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${
-          scrolled || menuOpen || inspectMode
-            ? 'border-ink/10 bg-canvas/95'
-            : 'border-transparent bg-transparent'
+          scrolled || menuOpen ? 'border-ink/10 bg-canvas/95' : 'border-transparent bg-transparent'
         }`}
       >
         <div className="mx-auto flex h-16 max-w-frame items-center justify-between px-5 sm:px-8 lg:px-14">
@@ -126,23 +113,6 @@ export function QuietHud() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              id="hud-3d-orbit-btn"
-              onClick={() => {
-                setMenuOpen(false);
-                setInspectMode(!inspectMode);
-              }}
-              aria-pressed={inspectMode}
-              className={`hidden h-9 items-center gap-2 rounded-full border px-4 text-[12.5px] font-medium tracking-[-0.01em] transition-colors duration-300 sm:inline-flex ${
-                inspectMode
-                  ? 'border-pure bg-pure text-canvas'
-                  : 'border-ink/15 text-ink/80 hover:border-ink/40 hover:text-pure'
-              }`}
-            >
-              {inspectMode ? 'Exit 3D' : 'Inspect 3D'}
-            </button>
-
             <a
               href="/login.html"
               className="hidden h-9 items-center rounded-full border border-ink/15 px-4 text-[12.5px] font-medium tracking-[-0.01em] text-ink/80 transition-colors duration-300 hover:border-ink/40 hover:text-pure sm:inline-flex"
@@ -196,20 +166,10 @@ export function QuietHud() {
             ))}
           </nav>
 
-          <div className="mt-8 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                setInspectMode(!inspectMode);
-              }}
-              className="h-12 rounded-full border border-ink/20 text-[13px] font-medium text-ink"
-            >
-              {inspectMode ? 'Exit 3D' : 'Inspect 3D'}
-            </button>
+          <div className="mt-8">
             <a
               href="/login.html"
-              className="flex h-12 items-center justify-center rounded-full bg-pure text-[13px] font-medium text-canvas"
+              className="flex h-12 w-full items-center justify-center rounded-full bg-pure text-[13px] font-medium text-canvas"
             >
               Access Dashboard
             </a>
@@ -219,9 +179,7 @@ export function QuietHud() {
 
       {/* Quiet Right-Edge Index Rail (Desktop) */}
       <aside
-        className={`pointer-events-none fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-4 transition-opacity duration-300 lg:right-8 lg:flex ${
-          inspectMode ? 'opacity-0' : 'opacity-100'
-        }`}
+        className="pointer-events-none fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-4 lg:right-8 lg:flex"
         aria-hidden="true"
       >
         <span className="font-mono text-[10.5px] tabular-nums text-ink/80">{currentMeta.num}</span>
@@ -234,39 +192,6 @@ export function QuietHud() {
         </div>
         <span className="font-mono text-[10.5px] tabular-nums text-ink/35">07</span>
       </aside>
-
-      {/* Interactive 3D Inspect Mode Pill */}
-      {inspectMode && (
-        <div
-          className="fixed bottom-6 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 flex-wrap items-center justify-center gap-3 rounded-full border border-ink/15 bg-canvas px-4 py-2.5 sm:gap-4 sm:px-5"
-          role="region"
-          aria-label="3D hardware inspection controls"
-        >
-          <span className="flex items-center gap-2 text-[12.5px] font-medium text-ink/80">
-            <span className="h-[6px] w-[6px] rounded-full bg-accent" />
-            Drag or scroll to inspect
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setInspectExploded(!inspectExploded)}
-            aria-pressed={inspectExploded}
-            className={`border-l border-ink/15 pl-3 text-[12.5px] font-medium transition-colors sm:pl-4 ${
-              inspectExploded ? 'text-accent' : 'text-ink/70 hover:text-pure'
-            }`}
-          >
-            {inspectExploded ? 'Assemble view' : 'Exploded view'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setInspectMode(false)}
-            className="border-l border-ink/15 pl-3 text-[12.5px] font-medium text-pure transition-colors hover:text-accent sm:pl-4"
-          >
-            Exit Inspect
-          </button>
-        </div>
-      )}
     </>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -11,12 +11,11 @@ import {
   bodyL,
   buttonGhost,
   buttonPrimary,
-  buttonText,
   displayXL,
   Frame,
   SectionLabel,
 } from '@/components/ui/primitives';
-import { scrollState, setInspectMode, setUISection, subscribeUI } from '@/lib/scrollStore';
+import { scrollState, setUISection } from '@/lib/scrollStore';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -33,12 +32,7 @@ const FOOTER_LINKS = [
 
 export function MissionSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const [inspectMode, setLocalInspect] = useState(false);
   const { scrollTo } = useSmoothScroll();
-
-  useEffect(() => {
-    return subscribeUI((ui) => setLocalInspect(ui.inspectMode));
-  }, []);
 
   useGSAP(
     () => {
@@ -109,15 +103,6 @@ export function MissionSection() {
               Android App
               <ArrowIcon direction="up-right" />
             </MagneticButton>
-
-            <button
-              type="button"
-              onClick={() => setInspectMode(!inspectMode)}
-              aria-pressed={inspectMode}
-              className={buttonText}
-            >
-              {inspectMode ? 'Exit 3D Inspect' : 'Inspect Hardware in 3D'}
-            </button>
           </div>
         </div>
       </Frame>
@@ -148,7 +133,6 @@ export function MissionSection() {
                 href={l.href}
                 onClick={(e) => {
                   e.preventDefault();
-                  setInspectMode(false);
                   scrollTo(l.href);
                 }}
                 className="transition-colors hover:text-pure"

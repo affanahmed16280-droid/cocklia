@@ -24,6 +24,40 @@ const DIRECTIONS: { id: AlertDirection; label: string }[] = [
   { id: 'front', label: 'Front' },
 ];
 
+const SECTOR_PATHS: Record<AlertDirection, string> = {
+  front: 'M 14 14 L 5.5 5.5 A 12 12 0 0 1 22.5 5.5 Z',
+  right: 'M 14 14 L 22.5 5.5 A 12 12 0 0 1 22.5 22.5 Z',
+  back: 'M 14 14 L 22.5 22.5 A 12 12 0 0 1 5.5 22.5 Z',
+  left: 'M 14 14 L 5.5 22.5 A 12 12 0 0 1 5.5 5.5 Z',
+};
+
+const PULSE_DOTS: Record<AlertDirection, { cx: number; cy: number }> = {
+  front: { cx: 14, cy: 3.5 },
+  right: { cx: 24.5, cy: 14 },
+  back: { cx: 14, cy: 24.5 },
+  left: { cx: 3.5, cy: 14 },
+};
+
+function MiniDirectionDial({ direction }: { direction: AlertDirection }) {
+  const pulse = PULSE_DOTS[direction];
+  return (
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 28 28"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <circle cx="14" cy="14" r="12" stroke="rgba(245,244,240,0.16)" strokeWidth="1" />
+      <circle cx="14" cy="14" r="6" stroke="rgba(245,244,240,0.08)" strokeWidth="1" />
+      <path d={SECTOR_PATHS[direction]} fill="rgba(40,200,184,0.22)" />
+      <circle cx="14" cy="14" r="1.5" fill="#F5F4F0" />
+      <circle cx={pulse.cx} cy={pulse.cy} r="2" fill="#28C8B8" />
+    </svg>
+  );
+}
+
 export function HowItWorksSection() {
   const containerRef = useRef<HTMLElement>(null);
   const { scrollTo } = useSmoothScroll();
@@ -134,19 +168,19 @@ export function HowItWorksSection() {
           reduced ? 'relative' : 'sticky top-0 h-[100svh]'
         } flex flex-col justify-between overflow-hidden pb-5 pt-20 md:justify-center md:pb-10 md:pt-20`}
       >
-        <Frame className="pt-1 md:pt-0">
-          <div className="max-w-[460px] bg-canvas/95 p-4 md:bg-transparent md:p-0">
-            <SectionLabel className="mb-3 md:mb-4">How it works</SectionLabel>
+        <Frame className="pt-0">
+          <div className="max-w-[460px] bg-gradient-to-b from-canvas/90 via-canvas/70 to-transparent pb-3 pt-1 md:bg-none md:p-0">
+            <SectionLabel className="mb-2 md:mb-4">How it works</SectionLabel>
             <h2
               id="hiw-heading"
-              className="font-display text-[clamp(1.65rem,3.2vw,2.9rem)] font-medium leading-[1.04] tracking-display text-pure"
+              className="font-display text-[clamp(1.45rem,3.2vw,2.9rem)] font-medium leading-[1.06] tracking-display text-pure"
             >
               Sound to safety in under a second.
             </h2>
           </div>
         </Frame>
 
-        {/* Desktop: Left vertical step rail keeping the right ~58% open for 3D camera beats */}
+        {/* Desktop: Left vertical step rail keeping the right ~58% open for the hardware film */}
         <Frame className="hidden md:mt-7 md:block">
           <div className="max-w-[460px] border border-ink/15 bg-canvas">
             <ol className="divide-y divide-ink/10" aria-label="Four detection steps">
@@ -198,7 +232,7 @@ export function HowItWorksSection() {
               })}
             </ol>
 
-            {/* Interactive Direction Simulator & Status Footer */}
+            {/* Interactive Direction Simulator & Hairline 360° Indicator */}
             <div className="border-t border-ink/10 bg-raised px-5 py-3.5">
               <div className="flex items-center justify-between gap-3">
                 <HudLabel>Test alert direction</HudLabel>
@@ -225,7 +259,10 @@ export function HowItWorksSection() {
               </div>
 
               <div className="mt-3 flex items-center justify-between border-t border-ink/10 pt-2.5">
-                <HudLabel>Pipeline state</HudLabel>
+                <div className="flex items-center gap-2.5">
+                  <MiniDirectionDial direction={direction} />
+                  <HudLabel>360° haptic zone</HudLabel>
+                </div>
                 <span className="flex items-center gap-2 font-mono text-[11px] text-ink/80 tabular-nums">
                   <LiveDot active />
                   {current.status}
@@ -235,26 +272,29 @@ export function HowItWorksSection() {
           </div>
         </Frame>
 
-        {/* Mobile (<768px): Compact bottom active card leaving top >52% clear for 3D */}
+        {/* Mobile (<768px): Compact bottom active card leaving upper half clear for hardware */}
         <div className="mx-auto mt-auto w-full max-w-[540px] px-5 md:hidden">
           <div className="border border-ink/15 bg-canvas p-4">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="font-mono text-[11px] text-accent tabular-nums">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <div className="flex min-w-0 items-baseline gap-2">
+                <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-accent tabular-nums">
                   {current.num} / 04
                 </span>
-                <span className="font-display text-[16px] font-medium tracking-[-0.02em] text-pure">
+                <span className="truncate font-display text-[15.5px] font-medium tracking-[-0.02em] text-pure">
                   {current.title}
                 </span>
               </div>
-              <span className="font-mono text-[10.5px] text-accent tabular-nums">
+              <span className="shrink-0 whitespace-nowrap font-mono text-[10.5px] text-accent tabular-nums">
                 {current.metric}
               </span>
             </div>
             <p className="text-[12.5px] leading-relaxed text-ink/70">{current.desc}</p>
 
             <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink/10 pt-2.5">
-              <HudLabel>Direction</HudLabel>
+              <div className="flex items-center gap-2">
+                <MiniDirectionDial direction={direction} />
+                <HudLabel>Direction</HudLabel>
+              </div>
               <div className="flex items-center gap-1" role="group" aria-label="Test sound direction">
                 {DIRECTIONS.map((d) => {
                   const selected = direction === d.id;

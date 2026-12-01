@@ -127,13 +127,13 @@ export function EngineeringSection() {
         >
           <Frame>
             <div className="max-w-[460px]">
-              <div className="bg-canvas/95 p-4 md:bg-transparent md:p-0">
+              <div className="bg-gradient-to-b from-canvas/95 via-canvas/75 to-transparent pb-3 pt-1 md:bg-none md:p-0">
                 <SectionLabel className="mb-3">Engineering</SectionLabel>
                 <h2 id="engineering-heading" className={displayM}>
                   Three subsystems working as one.
                 </h2>
                 <p className="mt-2.5 text-[14px] leading-relaxed text-ink/65 md:text-[15px]">
-                  Select or hover a subsystem to isolate it inside the exploded 3D stack.
+                  Select or hover a subsystem to focus its macro hardware view.
                 </p>
               </div>
 
