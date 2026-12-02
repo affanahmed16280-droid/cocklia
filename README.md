@@ -11,7 +11,22 @@ Cochlea Cap pairs `INMP441` MEMS microphones with on-device `TinyML` to detect s
 - **Typography**: `Plus Jakarta Sans` (`--font-display`), `Inter` (`--font-sans`), and `JetBrains Mono` (`--font-mono` for tabular measurements).
 - **Cinema Video Showcase (`CinemaVideo`)**: Seamless looping, muted inline MP4 clips (`public/assets/video/*.mp4`) paired with high-resolution WebP posters (`public/assets/video/*-poster.webp`), driven viewport-safely via `IntersectionObserver`, `GSAP` + `ScrollTrigger`, and `Lenis` smooth scrolling.
 - **Accessibility & Motion Safety**: Full `prefers-reduced-motion` support pauses video playback on sharp high-DPI WebP posters and disables transform choreography.
-- **Dashboard & Portal**: Preserves `public/login.html` and `public/dashboard.html` with `public/css/` styles.
+- **Dashboard & Portal**: Preserves `public/login.html` and `public/dashboard.html` with `public/css/` styles. The dashboard now shows a live **MESSAGES** feed next to **EMERGENCY SOS**, fed by the Android app's Firestore `messages` collection.
+
+---
+
+## Firestore Rules
+
+The Android app writes SOS events, talk-board messages and live location to the
+`cochlea-cap` Firebase project. Publish the owner-scoped rules once:
+
+```bash
+npx firebase-tools deploy --only firestore:rules
+```
+
+or paste `firestore.rules` into **Firebase Console → Firestore Database → Rules**
+and press **Publish**. The rules let each signed-in user read/write only their
+own `users`, `sos_events`, `messages` and `locations` documents.
 
 ---
 

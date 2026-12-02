@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Profile / contacts backup written by the Android app and login page.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Emergency SOS events. The app creates them with its own uid; the
+    // dashboard may read, resolve or delete only its own events.
+    match /sos_events/{eventId} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow read, update, delete: if signedIn()
+        && resource.data.uid == request.auth.uid;
+    }
+
+    // Talk-board / chat messages mirrored from the Android app.
+    match /messages/{messageId} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow read, update, delete: if signedIn()
+        && resource.data.uid == request.auth.uid;
+    }
+
+    // Live location document keyed by uid.
+    match /locations/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}

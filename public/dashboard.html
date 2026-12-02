@@ -99,6 +99,19 @@
           </div>
         </div>
       </div>
+      <!-- Messages Feed -->
+      <div class="card messages-card">
+        <h3 class="section-label">
+          MESSAGES
+          <span class="msg-count" id="msg-count">0</span>
+        </h3>
+        <div class="msg-feed" id="msg-feed">
+          <div class="sos-empty" id="msg-empty">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" stroke="#B8E7F0" stroke-width="2"/></svg>
+            <span>No messages yet</span>
+          </div>
+        </div>
+      </div>
     </aside>
 
     <!-- ── MAP PANEL ────────────────────────────────────────── -->
@@ -211,6 +224,9 @@
     let currentUid = null;
     let unsubLocation = null;
     let unsubSOS = null;
+    let unsubMessages = null;
+    let latestSosId = null;
+    let hasActiveSos = false;
 
     // ── AUTH GUARD ────────────────────────────────────────────
     onAuthStateChanged(auth, user => {
@@ -232,12 +248,14 @@
       setConnStatus(true);
       startLocationListener(user.uid);
       startSOSListener(user.uid);
+      startMessageListener(user.uid);
     });
 
     // ── LOGOUT ───────────────────────────────────────────────
     document.getElementById('btn-logout').addEventListener('click', async () => {
       unsubLocation?.();
       unsubSOS?.();
+      unsubMessages?.();
       await signOut(auth);
       window.location.href = 'login.html';
     });
@@ -252,23 +270,35 @@
       const locationRef = doc(db, 'locations', uid);
       unsubLocation = onSnapshot(locationRef, snap => {
         if (!snap.exists()) {
-          document.getElementById('last-updated').textContent = 'No location data yet. Open the app on your device.';
+          if (deviceMarker) {
+            map.removeLayer(deviceMarker);
+            deviceMarker = null;
+          }
+          document.getElementById('stat-coords').textContent = '—';
+          document.getElementById('stat-time').textContent = '—';
+          document.getElementById('stat-acc').textContent = '—';
+          document.getElementById('last-updated').textContent =
+            'Live location is off. Turn on “Share live location” in the app.';
           return;
         }
         const d = snap.data();
         const lat = d.lat, lng = d.lng;
-        const acc = d.accuracy ? d.accuracy.toFixed(1) + 'm' : '—';
-        const ts  = d.timestamp?.toDate();
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        const acc = Number.isFinite(d.accuracy)
+          ? d.accuracy.toFixed(1) + 'm'
+          : '—';
+        const ts  = d.updatedAt?.toDate() || d.timestamp?.toDate();
 
         // Update or create marker
         if (!deviceMarker) {
           deviceMarker = L.marker([lat, lng], { icon: pulseIcon })
             .addTo(map)
-            .bindPopup(`<b>Cochlea Cap</b><br>Last seen: ${formatTime(ts)}`);
-          map.setView([lat, lng], 15, { animate: true });
+            .bindPopup(`<b>Cochlea Cap</b><br>Last seen: ${formatTime(ts)}<br>Accuracy: ${acc}`);
+          // Do not pull the map away from an active SOS.
+          if (!hasActiveSos) map.setView([lat, lng], 15, { animate: true });
         } else {
           deviceMarker.setLatLng([lat, lng]);
-          deviceMarker.setPopupContent(`<b>Cochlea Cap</b><br>Last seen: ${formatTime(ts)}`);
+          deviceMarker.setPopupContent(`<b>Cochlea Cap</b><br>Last seen: ${formatTime(ts)}<br>Accuracy: ${acc}`);
         }
 
         document.getElementById('stat-coords').textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
@@ -279,6 +309,37 @@
     }
 
     // ── SOS LISTENER ──────────────────────────────────────────
+    function hasValidLocation(ev) {
+      return Number.isFinite(ev.lat) && Number.isFinite(ev.lng);
+    }
+
+    // Prefer the time the SOS was actually raised. The Firestore server
+    // timestamp is the sync time, which is wrong for a queued offline SOS.
+    function sosTime(ev) {
+      if (ev.time) {
+        const parsed = new Date(ev.time);
+        if (!Number.isNaN(parsed.getTime())) return parsed;
+      }
+      return ev.timestamp?.toDate() || null;
+    }
+
+    function sosPopup(ev, ts) {
+      const accuracy = Number.isFinite(ev.accuracy)
+        ? `<br>GPS accuracy: ±${Math.round(ev.accuracy)} m`
+        : '';
+      const stale = ev.locationIsLastKnown
+        ? '<br><span style="color:#B98522">⚠ Last known location</span>'
+        : '';
+      const address = ev.address
+        ? `<br>${escapeHtml(ev.address)}`
+        : '';
+      const reason = ev.reason
+        ? `<br><b>${escapeHtml(ev.reason)}</b>`
+        : '';
+      const maps = `<br><a href="https://www.google.com/maps/search/?api=1&query=${ev.lat},${ev.lng}" target="_blank" rel="noopener">Open in Google Maps</a>`;
+      return `<b>🚨 SOS Alert</b>${reason}<br>${formatTime(ts)}${accuracy}${stale}${address}${maps}`;
+    }
+
     function startSOSListener(uid) {
       // Trying without orderBy first to avoid composite index requirement,
       // we will sort in JavaScript instead.
@@ -286,21 +347,22 @@
         collection(db, 'sos_events'),
         where('uid', '==', uid)
       );
-      
+
       unsubSOS = onSnapshot(q, snap => {
         let events = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        
-        // Sort by timestamp descending in JavaScript to bypass index need
+
+        // Sort by the real SOS time, newest first. Fall back to the server
+        // timestamp only when the event has no ISO `time` field.
         events.sort((a, b) => {
-          const tA = a.timestamp?.toMillis() || 0;
-          const tB = b.timestamp?.toMillis() || 0;
+          const tA = sosTime(a)?.getTime() || 0;
+          const tB = sosTime(b)?.getTime() || 0;
           return tB - tA;
         });
-        
+
         // Only keep the latest 20
         events = events.slice(0, 20);
 
-        // Clear old SOS markers
+        // Clear old SOS markers and accuracy circles
         sosMarkers.forEach(m => map.removeLayer(m));
         sosMarkers = [];
 
@@ -312,7 +374,14 @@
         count.textContent = events.length;
         statSos.textContent = events.length;
 
+        hasActiveSos = events.some(ev => {
+          if (!hasValidLocation(ev) || ev.resolved) return false;
+          const t = sosTime(ev);
+          return t && (Date.now() - t.getTime()) < 15 * 60 * 1000;
+        });
+
         if (events.length === 0) {
+          latestSosId = null;
           empty.style.display = '';
           feed.innerHTML = '';
           feed.appendChild(empty);
@@ -321,11 +390,25 @@
         empty.style.display = 'none';
         feed.innerHTML = '';
 
-        events.forEach(ev => {
-          const ts = ev.timestamp?.toDate();
+        // Focus the newest active SOS that has coordinates. Do this only once
+        // per event so a live-location update does not pull the map away.
+        const focusEvent = events.find(ev => hasValidLocation(ev) && !ev.resolved);
+        if (focusEvent) {
+          const focusTime = sosTime(focusEvent);
+          const recent = focusTime
+            && (Date.now() - focusTime.getTime()) < 15 * 60 * 1000;
+          if (recent && focusEvent.id !== latestSosId) {
+            latestSosId = focusEvent.id;
+            map.setView([focusEvent.lat, focusEvent.lng], 17, { animate: true });
+          }
+        }
 
-          // Add SOS marker to map if location available
-          if (ev.lat && ev.lng) {
+        events.forEach(ev => {
+          const ts = sosTime(ev);
+          const located = hasValidLocation(ev);
+
+          // Add the exact SOS coordinates to the map.
+          if (located) {
             const sosIcon = L.divIcon({
               className: '',
               html: `<div class="sos-marker"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" fill="#E85C5C"/><path d="M12 9v4M12 17h.01" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div>`,
@@ -333,9 +416,30 @@
             });
             const m = L.marker([ev.lat, ev.lng], { icon: sosIcon })
               .addTo(map)
-              .bindPopup(`<b>🚨 SOS Alert</b><br>${formatTime(ts)}`);
+              .bindPopup(sosPopup(ev, ts));
             sosMarkers.push(m);
+
+            // Draw the GPS accuracy radius so a coarse fix is obvious.
+            if (Number.isFinite(ev.accuracy)
+                && ev.accuracy > 0
+                && ev.accuracy <= 5000) {
+              const circle = L.circle([ev.lat, ev.lng], {
+                radius: ev.accuracy,
+                color: '#E85C5C',
+                weight: 1,
+                opacity: 0.5,
+                fillColor: '#E85C5C',
+                fillOpacity: 0.08,
+              }).addTo(map);
+              sosMarkers.push(circle);
+            }
           }
+
+          const accuracyText = Number.isFinite(ev.accuracy)
+            ? `±${Math.round(ev.accuracy)} m`
+            : '';
+          const staleText = ev.locationIsLastKnown ? 'last known' : '';
+          const detail = [accuracyText, staleText].filter(Boolean).join(' · ');
 
           // Feed item
           const item = document.createElement('div');
@@ -349,7 +453,11 @@
             </div>
             <div class="sos-item__info">
               <span class="sos-item__title">Emergency SOS</span>
-              <span class="sos-item__loc">${ev.lat ? `${ev.lat.toFixed(4)}, ${ev.lng.toFixed(4)}` : 'Location unavailable'}</span>
+              ${ev.reason ? `<span class="sos-item__reason">${escapeHtml(ev.reason)}</span>` : ''}
+              <span class="sos-item__loc">${located ? `${ev.lat.toFixed(5)}, ${ev.lng.toFixed(5)}` : 'Location unavailable'}</span>
+              ${ev.address ? `<span class="sos-item__addr">${escapeHtml(ev.address)}</span>` : ''}
+              ${detail ? `<span class="sos-item__detail">${detail}</span>` : ''}
+              ${located ? `<a class="sos-item__link" href="https://www.google.com/maps/search/?api=1&query=${ev.lat},${ev.lng}" target="_blank" rel="noopener">Open map</a>` : ''}
             </div>
             <div class="sos-item__meta">
               <span class="sos-item__time">${timeAgo(ts)}</span>
@@ -359,6 +467,94 @@
         });
       }, (error) => {
         console.error("Error listening to SOS events:", error);
+      });
+    }
+
+    // ── MESSAGES LISTENER ─────────────────────────────────────
+    function startMessageListener(uid) {
+      const q = query(
+        collection(db, 'messages'),
+        where('uid', '==', uid)
+      );
+
+      unsubMessages = onSnapshot(q, snap => {
+        let messages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // Sort newest first in JavaScript (no composite index needed).
+        messages.sort((a, b) => {
+          const tA = a.timestamp?.toMillis() || 0;
+          const tB = b.timestamp?.toMillis() || 0;
+          return tB - tA;
+        });
+        messages = messages.slice(0, 30);
+
+        const feed = document.getElementById('msg-feed');
+        const empty = document.getElementById('msg-empty');
+        const count = document.getElementById('msg-count');
+
+        count.textContent = messages.length;
+
+        if (messages.length === 0) {
+          empty.style.display = '';
+          feed.innerHTML = '';
+          feed.appendChild(empty);
+          return;
+        }
+        empty.style.display = 'none';
+        feed.innerHTML = '';
+
+        messages.forEach(msg => {
+          const ts = msg.timestamp?.toDate()
+            || (msg.time ? new Date(msg.time) : null);
+
+          const item = document.createElement('div');
+          item.className = 'msg-item';
+
+          const icon = document.createElement('div');
+          icon.className = 'msg-item__icon';
+          icon.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+            <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" stroke="#0891B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`;
+
+          const info = document.createElement('div');
+          info.className = 'msg-item__info';
+
+          const text = document.createElement('span');
+          text.className = 'msg-item__text';
+          text.textContent = `“${msg.text || 'Message'}”`;
+          info.appendChild(text);
+
+          if (msg.bangla) {
+            const bn = document.createElement('span');
+            bn.className = 'msg-item__bn';
+            bn.textContent = msg.bangla;
+            info.appendChild(bn);
+          }
+
+          const meta = document.createElement('div');
+          meta.className = 'msg-item__meta';
+
+          const time = document.createElement('span');
+          time.className = 'msg-item__time';
+          time.textContent = timeAgo(ts);
+          meta.appendChild(time);
+
+          const source = document.createElement('span');
+          source.className = 'msg-item__source';
+          source.textContent = msg.category || 'Talk board';
+          meta.appendChild(source);
+
+          item.appendChild(icon);
+          item.appendChild(info);
+          item.appendChild(meta);
+          feed.appendChild(item);
+        });
+      }, error => {
+        console.error('Error listening to messages:', error);
+        const feed = document.getElementById('msg-feed');
+        if (feed) {
+          feed.innerHTML = '<div class="sos-empty">Could not load messages. Publish the Firestore rules so signed-in users can read their own messages.</div>';
+        }
       });
     }
 
@@ -375,6 +571,15 @@
       return date.toLocaleString('en-GB', {
         day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
       });
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
     }
 
     function timeAgo(date) {
